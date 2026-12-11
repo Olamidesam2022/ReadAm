@@ -1,0 +1,86 @@
+import { ChevronDown, SearchX } from 'lucide-react';
+import { useId, useState } from 'react';
+import type { Flag, Severity } from '../api/schemas';
+import { cn } from '../lib/cn';
+import { useI18n } from '../lib/i18n';
+import { SeverityChip } from './SeverityChip';
+
+export const QUOTE_LIMIT = 240;
+
+const quoteBorder: Record<Severity, string> = {
+  high: 'border-high-fg',
+  medium: 'border-medium-fg',
+  low: 'border-low-fg',
+};
+
+export function truncateQuote(text: string, limit = QUOTE_LIMIT): string {
+  if (text.length <= limit) return text;
+  const cut = text.slice(0, limit);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
+}
+
+export function FlagCard({ flag }: { flag: Flag }) {
+  const { t } = useI18n();
+  const [whyOpen, setWhyOpen] = useState(false);
+  const [quoteOpen, setQuoteOpen] = useState(false);
+  const whyId = useId();
+  const quoteId = useId();
+  const titleId = useId();
+
+  const quote = flag.missing ? null : flag.quote;
+  const isLong = quote !== null && quote.length > QUOTE_LIMIT;
+
+  return (
+    <article aria-labelledby={titleId} className="card p-4 sm:p-5">
+      <SeverityChip severity={flag.severity} />
+      <h3 id={titleId} className="mt-3 text-lg font-semibold">
+        {flag.title}
+      </h3>
+      {flag.explanation ? <p className="mt-1 text-base text-ink">{flag.explanation}</p> : null}
+
+      {quote !== null ? (
+        <figure className={cn('mt-4 rounded border-l-4 bg-sand px-4 py-3', quoteBorder[flag.severity])}>
+          <figcaption className="text-xs font-semibold uppercase tracking-wide text-low-fg">{t.quoteLabel}</figcaption>
+          <blockquote id={quoteId} className="mt-1 text-base text-ink">
+            “{isLong && !quoteOpen ? truncateQuote(quote) : quote}”
+          </blockquote>
+          {isLong ? (
+            <button
+              type="button"
+              aria-expanded={quoteOpen}
+              aria-controls={quoteId}
+              onClick={() => setQuoteOpen((value) => !value)}
+              className="mt-1 inline-flex min-h-touch items-center rounded px-1 text-sm font-medium text-primary underline underline-offset-4 hover:bg-line active:bg-line focus-ring"
+            >
+              {quoteOpen ? t.showLess : t.showMore}
+            </button>
+          ) : null}
+        </figure>
+      ) : (
+        <p className="mt-4 flex items-center gap-2 rounded border border-dashed border-line-strong px-4 py-3 text-sm font-medium text-muted">
+          <SearchX aria-hidden="true" className="size-4 shrink-0" />
+          {t.quoteMissing}
+        </p>
+      )}
+
+      {flag.whyItMatters ? (
+        <div className="mt-3 border-t border-line pt-1">
+          <button
+            type="button"
+            aria-expanded={whyOpen}
+            aria-controls={whyId}
+            onClick={() => setWhyOpen((value) => !value)}
+            className="-mx-2 flex min-h-touch w-[calc(100%+1rem)] items-center justify-between gap-2 rounded px-2 text-left font-medium text-primary hover:bg-sand active:bg-line focus-ring"
+          >
+            {t.whyItMatters}
+            <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 transition-transform', whyOpen && 'rotate-180')} />
+          </button>
+          <p id={whyId} hidden={!whyOpen} className="pb-1 pt-1 text-base text-ink">
+            {flag.whyItMatters}
+          </p>
+        </div>
+      ) : null}
+    </article>
+  );
+}

@@ -1,0 +1,287 @@
+import { AlertCircle, Camera, FileUp, Loader2, Upload, X } from 'lucide-react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type DragEvent } from 'react';
+import { devFlags } from '../lib/devFlags';
+import { ACCEPT_ATTR, type FileErrorCode, type PreparedFile } from '../lib/files';
+import { cn } from '../lib/cn';
+import { formatBytes } from '../lib/format';
+import { useI18n } from '../lib/i18n';
+import { Button } from './Button';
+import { FileThumb } from './FileThumb';
+import { ProgressBar } from './ProgressBar';
+
+export const FILE_ERROR_ID = 'file-error';
+const FORMATS_ID = 'file-formats';
+
+type CameraPermission = 'granted' | 'denied' | 'prompt' | 'unknown';
+
+// Read ahead of time so the click handler stays synchronous: browsers only open pickers inside a user gesture.
+function useCameraPermission(): CameraPermission {
+  const [state, setState] = useState<CameraPermission>('unknown');
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    let cancelled = false;
+    const update = () => {
+      if (status && !cancelled) setState(status.state as CameraPermission);
+    };
+    navigator.permissions
+      ?.query({ name: 'camera' as PermissionName })
+      .then((result) => {
+        status = result;
+        update();
+        result.addEventListener('change', update);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+      status?.removeEventListener('change', update);
+    };
+  }, []);
+  return state;
+}
+
+export interface DropzoneHandle {
+  focus: () => void;
+  openCamera: () => void;
+}
+
+interface DropzoneProps {
+  file: PreparedFile | null;
+  preparing: boolean;
+  error: FileErrorCode | null;
+  uploading: boolean;
+  uploadProgress: number;
+  disabled: boolean;
+  onFile: (file: File) => void;
+  onRemove: () => void;
+  onCameraDenied: () => void;
+  onCancelUpload: () => void;
+}
+
+export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropzone(
+  { file, preparing, error, uploading, uploadProgress, disabled, onFile, onRemove, onCameraDenied, onCancelUpload },
+  ref,
+) {
+  const { t } = useI18n();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const uploadButtonRef = useRef<HTMLButtonElement>(null);
+  const removeButtonRef = useRef<HTMLButtonElement>(null);
+  const [dragDepth, setDragDepth] = useState(0);
+  const cameraPermission = useCameraPermission();
+  const dragOver = dragDepth > 0 && !disabled;
+
+  const openFilePicker = () => fileInputRef.current?.click();
+
+  const openCamera = () => {
+    if (devFlags.scenario === 'CAMERA_DENIED' || cameraPermission === 'denied') {
+      onCameraDenied();
+      openFilePicker();
+      return;
+    }
+    cameraInputRef.current?.click();
+  };
+
+  useImperativeHandle(ref, () => ({
+    focus: () => (removeButtonRef.current ?? uploadButtonRef.current)?.focus(),
+    openCamera,
+  }));
+
+  useEffect(() => {
+    const prevent = (event: globalThis.DragEvent) => {
+      if (event.dataTransfer?.types.includes('Files')) event.preventDefault();
+    };
+    window.addEventListener('dragover', prevent);
+    window.addEventListener('drop', prevent);
+    return () => {
+      window.removeEventListener('dragover', prevent);
+      window.removeEventListener('drop', prevent);
+    };
+  }, []);
+
+  const takeFirst = (list: FileList | null) => {
+    const first = list?.[0];
+    if (first) onFile(first);
+  };
+
+  const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    setDragDepth((depth) => depth + 1);
+  };
+  const onDragLeave = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    setDragDepth((depth) => Math.max(0, depth - 1));
+  };
+  const onDragOver = (event: DragEvent<HTMLDivElement>) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = disabled ? 'none' : 'copy';
+  };
+  const onDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragDepth(0);
+    if (!disabled) takeFirst(event.dataTransfer.files);
+  };
+
+  const describedBy = [error ? FILE_ERROR_ID : null, FORMATS_ID].filter(Boolean).join(' ');
+
+  let body;
+  if (uploading && file) {
+    body = (
+      <div className="w-full">
+        <div className="flex items-center gap-3">
+          <FileThumb file={file} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-medium">{file.name}</p>
+            <p className="text-sm text-muted">
+              {t.uploading} {uploadProgress}%
+            </p>
+          </div>
+        </div>
+        <div className="mt-3">
+          <ProgressBar value={uploadProgress} label={t.uploading} />
+        </div>
+        <div className="mt-2 flex justify-end">
+          <Button variant="ghost" onClick={onCancelUpload}>
+            {t.cancelUpload}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (preparing) {
+    body = (
+      <p className="flex items-center gap-3 py-4 text-muted" role="status">
+        <Loader2 aria-hidden="true" className="size-5 text-primary motion-safe:animate-spin" />
+        {t.preparingFile}
+      </p>
+    );
+  } else if (file) {
+    const compressed = file.blob.size < file.originalSize;
+    body = (
+      <div className="flex w-full items-center gap-3">
+        <FileThumb file={file} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium" title={file.name}>
+            {file.name}
+          </p>
+          <p className="text-sm text-muted">
+            {formatBytes(file.blob.size, t)}
+            {compressed ? ` (${t.compressedFrom(formatBytes(file.originalSize, t))})` : ''}
+          </p>
+        </div>
+        <button
+          ref={removeButtonRef}
+          type="button"
+          onClick={onRemove}
+          disabled={disabled}
+          aria-label={t.removeFile(file.name)}
+          className="inline-flex size-11 shrink-0 items-center justify-center rounded border border-line bg-surface hover:border-line-strong hover:bg-sand active:bg-line disabled:cursor-not-allowed disabled:opacity-60 focus-ring"
+        >
+          <X aria-hidden="true" className="size-5" />
+        </button>
+      </div>
+    );
+  } else {
+    body = (
+      <div className="flex w-full flex-col items-center text-center">
+        <span
+          className={cn(
+            'inline-flex size-12 items-center justify-center rounded-full',
+            dragOver ? 'bg-primary text-white' : 'bg-success-bg text-success-fg',
+          )}
+        >
+          <Upload aria-hidden="true" className="size-6" />
+        </span>
+        <p className="mt-3 font-medium" aria-live="polite">
+          {dragOver ? t.dropHere : t.dropzoneHint}
+        </p>
+        <div className={cn('mt-4 flex w-full flex-col gap-2 sm:w-auto sm:flex-row', dragOver && 'invisible')}>
+          <Button
+            variant="primary"
+            icon={<Camera aria-hidden="true" className="size-5" />}
+            onClick={openCamera}
+            disabled={disabled}
+            aria-describedby={describedBy}
+          >
+            {t.takePhoto}
+          </Button>
+          <Button
+            ref={uploadButtonRef}
+            variant="secondary"
+            icon={<FileUp aria-hidden="true" className="size-5" />}
+            onClick={openFilePicker}
+            disabled={disabled}
+            aria-describedby={describedBy}
+          >
+            {t.uploadFile}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <section aria-labelledby="file-heading">
+      <h2 id="file-heading" className="mb-3 text-base font-semibold">
+        {t.fileLegend}
+      </h2>
+      {/* Not focusable on purpose: keyboard users use the buttons inside (no nested interactive elements). */}
+      <div
+        onDragEnter={onDragEnter}
+        onDragLeave={onDragLeave}
+        onDragOver={onDragOver}
+        onDrop={onDrop}
+        onClick={(event) => {
+          if (!file && !preparing && !disabled && event.target === event.currentTarget) openFilePicker();
+        }}
+        className={cn(
+          'flex min-h-[11rem] items-center rounded-card border-2 border-dashed p-4 transition-colors sm:p-6',
+          dragOver
+            ? 'border-primary bg-success-bg'
+            : error
+              ? 'border-high-fg bg-surface'
+              : file
+                ? 'border-solid border-line bg-surface'
+                : 'cursor-pointer border-line-strong bg-surface hover:border-primary',
+        )}
+      >
+        {body}
+      </div>
+      <p id={FORMATS_ID} className="mt-2 text-sm text-muted">
+        {t.fileFormats}
+      </p>
+      {error ? (
+        <p id={FILE_ERROR_ID} role="alert" className="mt-2 flex items-start gap-2 text-sm font-medium text-high-fg">
+          <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t.fileErrors[error]}
+        </p>
+      ) : null}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept={ACCEPT_ATTR}
+        aria-label={t.uploadFile}
+        className="hidden"
+        tabIndex={-1}
+        onChange={(event) => {
+          takeFirst(event.target.files);
+          event.target.value = ''; // allow picking the same file again
+        }}
+      />
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        aria-label={t.takePhoto}
+        className="hidden"
+        tabIndex={-1}
+        onChange={(event) => {
+          takeFirst(event.target.files);
+          event.target.value = '';
+        }}
+      />
+    </section>
+  );
+});

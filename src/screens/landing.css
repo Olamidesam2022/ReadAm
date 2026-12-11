@@ -1,0 +1,267 @@
+/*
+ * Landing page motion. Everything here is decorative: the content is readable
+ * with every animation off. Under prefers-reduced-motion each effect shows its
+ * finished state (see the block at the end).
+ */
+
+.lp-display {
+  font-family: 'Fraunces', Georgia, serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Scroll reveal ---------- */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: var(--lp-delay, 0ms);
+}
+[data-reveal][data-shown] {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- Hero entrance ---------- */
+@keyframes lp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.6em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lp-rise {
+  animation: lp-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: var(--lp-delay, 0ms);
+}
+
+/* Hand-drawn underline under "sign am." */
+@keyframes lp-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.lp-underline path {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 420;
+  animation: lp-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) 900ms forwards;
+}
+
+/* Arrow nudge on CTA hover */
+.lp-cta:hover .lp-cta-arrow {
+  transform: translateX(4px);
+}
+.lp-cta-arrow {
+  transition: transform 200ms ease;
+}
+
+/* ---------- Floating paper ---------- */
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translateY(-8px) rotate(-1deg);
+  }
+}
+.lp-paper {
+  animation: lp-float 7s ease-in-out infinite;
+}
+
+/* Marker highlight (a flat colour; the "gradient" is only used to size it) */
+.lp-mark {
+  background-repeat: no-repeat;
+  background-position: 0 85%;
+  background-size: 0% 70%;
+  transition: background-size 700ms cubic-bezier(0.6, 0, 0.2, 1);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 0 2px;
+  margin: 0 -2px;
+}
+.lp-mark-high {
+  background-image: linear-gradient(#f7c5c0, #f7c5c0);
+}
+.lp-mark-medium {
+  background-image: linear-gradient(#ffe0a3, #ffe0a3);
+}
+.lp-mark-green {
+  background-image: linear-gradient(#cfe5d7, #cfe5d7);
+}
+.lp-mark[data-on='true'],
+[data-shown] .lp-mark {
+  background-size: 100% 70%;
+}
+[data-shown] .lp-mark {
+  transition-delay: 500ms;
+}
+
+/* Notes that pop in next to a clause */
+.lp-note {
+  opacity: 0;
+  transform: translateY(6px) scale(0.9);
+  transition:
+    opacity 300ms ease,
+    transform 450ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.lp-note[data-on='true'] {
+  opacity: 1;
+  transform: none;
+}
+
+/* Scanner line */
+.lp-scan {
+  transition:
+    top var(--lp-scan-ms, 1200ms) linear,
+    opacity 400ms ease;
+}
+.lp-scan::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 36px;
+  background-color: rgb(31 92 63 / 0.07);
+}
+
+/* Stamp */
+.lp-stamp {
+  opacity: 0;
+  transform: rotate(-14deg) scale(1.8);
+  transition:
+    opacity 150ms ease,
+    transform 350ms cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.lp-stamp[data-on='true'] {
+  opacity: 1;
+  transform: rotate(-14deg) scale(1);
+}
+
+/* Paper fades out between loops */
+.lp-paper-content {
+  transition: opacity 500ms ease;
+}
+
+/* ---------- Marquee ---------- */
+@keyframes lp-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.lp-marquee {
+  animation: lp-marquee 40s linear infinite;
+}
+.lp-marquee-wrap:hover .lp-marquee {
+  animation-play-state: paused;
+}
+
+/* ---------- How it works connector ---------- */
+.lp-connector {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 1400ms cubic-bezier(0.6, 0, 0.2, 1) 300ms;
+}
+[data-shown] .lp-connector {
+  transform: scaleX(1);
+}
+
+/* ---------- Language flip ---------- */
+@keyframes lp-swap {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.lp-swap {
+  animation: lp-swap 450ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.lp-pill {
+  transition: transform 350ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+
+/* ---------- Privacy: paper drops into the slot and is gone ---------- */
+@keyframes lp-shred {
+  0%,
+  18% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(46px);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(64px);
+    opacity: 0;
+  }
+  71%,
+  82% {
+    transform: translateY(-20px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.lp-shred {
+  animation: lp-shred 4.2s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+}
+
+/* ---------- Rotating badge ---------- */
+@keyframes lp-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lp-spin {
+  animation: lp-spin 24s linear infinite;
+}
+
+/* ---------- FAQ ---------- */
+.lp-faq[open] .lp-faq-body {
+  animation: lp-swap 350ms ease both;
+}
+
+/* ---------- Reduced motion: show the finished state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+  .lp-rise,
+  .lp-paper,
+  .lp-marquee,
+  .lp-shred,
+  .lp-spin,
+  .lp-swap {
+    animation: none !important;
+  }
+  .lp-underline path {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+  .lp-paper {
+    transform: rotate(-1.5deg);
+  }
+  .lp-connector {
+    transform: none;
+  }
+  [data-reveal] .lp-mark {
+    background-size: 100% 70%;
+  }
+  .lp-marquee-wrap {
+    overflow-x: auto;
+  }
+}
