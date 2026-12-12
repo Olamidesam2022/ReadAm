@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Logger } from 'pino';
 import { AppError } from '../errors.js';
-import { ModelError, type ModelClient, type ModelPart } from '../llm/gemini.js';
+import { ModelError, type ModelClient, type ModelPart } from '../llm/model.js';
 import type { DocType } from '../schemas/fields.js';
 import { SaleExtractionSchema, type SaleExtraction } from '../schemas/sale.js';
 import { TenancyExtractionSchema, type TenancyExtraction } from '../schemas/tenancy.js';

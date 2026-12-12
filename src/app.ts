@@ -7,7 +7,7 @@ import type { Logger } from 'pino';
 import { ResultCache } from './cache.js';
 import { trustProxyValue, type Env } from './env.js';
 import { AppError, errorBody, MESSAGES, type Lang } from './errors.js';
-import type { ModelClient } from './llm/gemini.js';
+import type { ModelClient } from './llm/model.js';
 import type { ExplainInput } from './pipeline/explain.js';
 import { analyzeRouter } from './routes/analyze.js';
 import { explainRouter } from './routes/explain.js';

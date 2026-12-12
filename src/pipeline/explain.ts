@@ -1,5 +1,5 @@
 import type { Lang } from '../errors.js';
-import { ModelError } from '../llm/gemini.js';
+import { ModelError } from '../llm/model.js';
 import { fallbackExplanation, flagCopy } from '../rules/flagCopy.js';
 import type { FiredFlag } from '../rules/engine.js';
 import type {

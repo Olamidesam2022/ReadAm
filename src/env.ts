@@ -6,10 +6,17 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: positiveInt(8080),
 
-  /** Server only. Never sent to the client or written to logs. */
+  /** Which model API to call. */
+  MODEL_PROVIDER: z.enum(['meta', 'gemini']).default('meta'),
+  /** Meta Model API key (MODEL_PROVIDER=meta). Server only. Never sent to the client or written to logs. */
+  MODEL_API_KEY: z.string().trim().min(1).optional(),
+  /** Gemini API key (MODEL_PROVIDER=gemini). Server only. Never sent to the client or written to logs. */
   GEMINI_API_KEY: z.string().trim().min(1).optional(),
-  MODEL_ID: z.string().trim().min(1).default('gemini-3.8-flash'),
-  /** Optional Gemini thinking level (MINIMAL, LOW, MEDIUM, HIGH). Unset = model default. */
+  /** Unset = the provider's default: muse-spark-1.3 for meta, gemini-3.8-flash for gemini. */
+  MODEL_ID: z.string().trim().min(1).optional(),
+  /** Meta reasoning effort. Higher is slower and costs more output tokens. */
+  MODEL_REASONING_EFFORT: z.enum(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']).default('low'),
+  /** Gemini thinking level. */
   MODEL_THINKING_LEVEL: z.enum(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']).default('LOW'),
 
   /** Comma-separated list. The PRD expects exactly one: the frontend origin. */
@@ -29,7 +36,9 @@ const EnvSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
-export type Env = z.infer<typeof EnvSchema> & { frontendOrigins: string[] };
+export const DEFAULT_MODEL_IDS = { meta: 'muse-spark-1.3', gemini: 'gemini-3.8-flash' } as const;
+
+export type Env = Omit<z.infer<typeof EnvSchema>, 'MODEL_ID'> & { MODEL_ID: string; frontendOrigins: string[] };
 
 /** Parses environment variables. Empty strings count as unset, so `.env` placeholders fall back to defaults. */
 export function loadEnv(source: Record<string, string | undefined> = process.env): Env {
@@ -43,6 +52,7 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
   }
   return {
     ...parsed.data,
+    MODEL_ID: parsed.data.MODEL_ID ?? DEFAULT_MODEL_IDS[parsed.data.MODEL_PROVIDER],
     frontendOrigins: parsed.data.FRONTEND_ORIGIN.split(',')
       .map((o) => o.trim().replace(/\/$/, ''))
       .filter(Boolean),

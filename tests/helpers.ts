@@ -1,7 +1,7 @@
 import sharp from 'sharp';
 import { createApp, createCache, type AppContext } from '../src/app.js';
 import { loadEnv } from '../src/env.js';
-import { ModelError, type GenerateJsonRequest, type ModelClient } from '../src/llm/gemini.js';
+import { ModelError, type GenerateJsonRequest, type ModelClient } from '../src/llm/model.js';
 import { createLogger } from '../src/logger.js';
 import { ExplainOutputSchema } from '../src/schemas/explainOutput.js';
 import { tenancyExtraction, sampleATenancyFields } from './samples.js';

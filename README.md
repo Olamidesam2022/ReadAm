@@ -6,9 +6,9 @@ The design follows the PRD: **AI extracts, rules decide, AI explains.**
 
 1. **Validate**: real type by magic bytes, size, page count.
 2. **Normalise**: HEIC and PDF pages become JPEG, with EXIF rotation applied and the long edge capped at 2000 px.
-3. **Extract**: one Gemini call reads the pages into structured fields with confidences. The output is checked with Zod.
+3. **Extract**: one model call reads the pages into structured fields with confidences. The output is checked with Zod.
 4. **Evaluate**: a deterministic rule engine (`src/rules/`) decides which flags fire. No model is involved.
-5. **Explain**: one Gemini call writes the summary and the flag explanations. Its output is post-validated: the same flags, the same checklist, no "illegal" or "invalid", and every explanation ends with a question. If that fails twice, static English copy is used instead.
+5. **Explain**: one model call writes the summary and the flag explanations. Its output is post-validated: the same flags, the same checklist, no "illegal" or "invalid", and every explanation ends with a question. If that fails twice, static English copy is used instead.
 
 No database, no file storage, no auth. Uploads exist only in memory and are dropped once extraction ends. Extracted fields and fired flags are cached in memory for 10 minutes to serve the language toggle.
 
@@ -18,7 +18,7 @@ Requires **Node 22.13+**. Several required packages need Node 22 (see [Deviation
 
 ```bash
 npm install
-cp .env.example .env        # then set GEMINI_API_KEY
+cp .env.example .env        # then set MODEL_API_KEY (Meta), or MODEL_PROVIDER=gemini and GEMINI_API_KEY
 npm run dev                 # http://localhost:8080
 ```
 
@@ -34,9 +34,12 @@ npm run dev                 # http://localhost:8080
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | (required) | Gemini access. Server only, never logged or returned. The server refuses to start without it. |
-| `MODEL_ID` | `gemini-3.8-flash` | Gemini model, so it can change without a code edit |
-| `MODEL_THINKING_LEVEL` | `LOW` | `LOW`, `MEDIUM` or `HIGH` (`MINIMAL` is rejected by gemini-3.8-flash). Higher is slower: higher levels can exceed `MODEL_TIMEOUT_MS`. |
+| `MODEL_PROVIDER` | `meta` | `meta` (Meta Model API, muse-spark) or `gemini` |
+| `MODEL_API_KEY` | (required for meta) | Meta Model API key from dev.meta.ai. Server only, never logged or returned. The server refuses to start without the key for the chosen provider. |
+| `GEMINI_API_KEY` | (required for gemini) | Gemini access. Server only, never logged or returned. |
+| `MODEL_ID` | `muse-spark-1.3` / `gemini-3.8-flash` | Model id, so it can change without a code edit. The default depends on the provider. |
+| `MODEL_REASONING_EFFORT` | `low` | Meta only: `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Higher is slower and can exceed `MODEL_TIMEOUT_MS`. |
+| `MODEL_THINKING_LEVEL` | `LOW` | Gemini only: `LOW`, `MEDIUM` or `HIGH` (`MINIMAL` is rejected by gemini-3.8-flash). |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | The only allowed CORS origin (comma-separate for more than one) |
 | `PORT` | `8080` | Server port |
 | `RATE_LIMIT_PER_HOUR` | `10` | Requests per IP per hour on `/api/analyze` |
@@ -108,7 +111,7 @@ Every error has the shape `{ "error": { "code", "message", "retryable" }, "reque
 | `UNREADABLE_IMAGE` | 422 | The model reports `readQuality: unreadable`, or the optional blur check fails |
 | `WRONG_DOC_TYPE` | 422 | The model reports that the document is not the chosen type |
 | `RATE_LIMITED` | 429 | Over the hourly limit. Sends `Retry-After`. |
-| `MODEL_FAILURE` | 502 | Gemini error, timeout, safety block, empty or invalid output after one retry, or the 45 s request budget was used up |
+| `MODEL_FAILURE` | 502 | Model API error, timeout, safety block, empty or invalid output after one retry, or the 45 s request budget was used up |
 | `REQUEST_EXPIRED` | 410 | `requestId` is no longer in the cache |
 | `INTERNAL_ERROR` | 500 | Any unhandled error |
 | `BAD_REQUEST` | 400 | Not in the PRD table: `docType` or `lang` outside their enums, or a malformed explain body |
@@ -145,6 +148,7 @@ The Pidgin copy in the fixtures and the Pidgin error messages are written in pla
 
 - **Rule engine**: each rule has a case that fires it and one that does not. PRD samples A to E return exactly their expected flags, and the clean sample returns none. Quotes are substrings of the extracted text.
 - **API**: every error code; the validation order; PDF page limits; the explain step with the same flag ids in Pidgin; the static fallback when only explain fails; retry once, but not after a safety block; the request timeout; the rate limit with `Retry-After`; CORS; 10 concurrent analyses; and a check that no document text, names or file names appear in the logs.
+- **Meta client**: runs against a local stub of the Chat Completions endpoint. The tests check the `developer` prompt, base64 JPEG `image_url` parts, `reasoning_effort` and a strict `json_schema` (every schema is checked against the strict subset). They also check that content filters, refusals, empty replies, non-JSON, truncation, HTTP errors, 504s and timeouts each map to the right failure.
 - **Gemini client**: the real `@google/genai` SDK runs against a local stub server. The tests check that the request carries `inlineData` JPEG parts, `systemInstruction`, temperature 0, JSON mode and a `responseSchema`. They also check that blocks, empty replies, non-JSON, truncation, HTTP errors and timeouts each map to the right failure.
 
 Before the demo, still run the five real sample documents against a live key. That is the PRD acceptance test.
@@ -152,7 +156,7 @@ Before the demo, still run the five real sample documents against a live key. Th
 ## Deploying (Render or Railway)
 
 1. Deploy from the `Dockerfile` (Node 22 slim, runs as a non-root user, health check on `/health`).
-2. Set `GEMINI_API_KEY`, `FRONTEND_ORIGIN` (your Vercel URL) and, if needed, `MODEL_ID`.
+2. Set `MODEL_API_KEY` (or `MODEL_PROVIDER=gemini` and `GEMINI_API_KEY`), `FRONTEND_ORIGIN` (your Vercel URL) and, if needed, `MODEL_ID`.
 3. HTTPS is terminated by the host. Keep `TRUST_PROXY=1` so the rate limit sees real client IPs.
 4. On free tiers that sleep when idle, the frontend can call `/health` on page load to wake the server.
 
@@ -164,7 +168,8 @@ Logs are structured pino JSON and contain only the request id, document type, la
 
 | PRD | Here | Why |
 | --- | --- | --- |
-| Claude API, `ANTHROPIC_API_KEY` | Google Gemini via `@google/genai`, `GEMINI_API_KEY` | Team decision |
+| Claude API, `ANTHROPIC_API_KEY` | Meta Model API (`muse-spark-1.3`) through its OpenAI-compatible Chat Completions endpoint, `MODEL_API_KEY`. Gemini stays available with `MODEL_PROVIDER=gemini`. | Team decision |
+| Temperature 0 | Left unset on Meta: Meta tunes Muse Spark for the default and does not document temperature together with `reasoning_effort`. The strict schema, Zod and the deterministic rules keep output stable. | Provider guidance |
 | Node 20 | Node 22.13+ | `file-type` 22, `pdf-to-img` 7, `nanoid` 6, `helmet` 9 and `vitest` 5 require Node 22 |
 | Errors: 7 codes | Adds `BAD_REQUEST` (400) and `NOT_FOUND` (404) | The PRD asks for a 400 but gives no code for it |
 | Extraction schema | Adds `authorityReference` (sale) and `blankWitnessLine` (both) | Needed to decide `S-SELLER-CAPACITY` and "one witness missing". `authorityReference` also appears in the response `fields`. |

@@ -162,9 +162,11 @@ describe('Deadline and env', () => {
   });
 
   it('loads PRD defaults and treats empty values as unset', () => {
-    const env = loadEnv({ GEMINI_API_KEY: '', MODEL_ID: '' });
+    const env = loadEnv({ MODEL_API_KEY: '', GEMINI_API_KEY: '', MODEL_ID: '' });
     expect(env).toMatchObject({
-      MODEL_ID: 'gemini-3.8-flash',
+      MODEL_PROVIDER: 'meta',
+      MODEL_ID: 'muse-spark-1.3',
+      MODEL_REASONING_EFFORT: 'low',
       RATE_LIMIT_PER_HOUR: 10,
       RESULT_TTL_SECONDS: 600,
       MODEL_TIMEOUT_MS: 25_000,
@@ -172,6 +174,13 @@ describe('Deadline and env', () => {
       RESULT_CACHE_MAX: 500,
     });
     expect(env.GEMINI_API_KEY).toBeUndefined();
+    expect(env.MODEL_API_KEY).toBeUndefined();
+  });
+
+  it('defaults MODEL_ID per provider and lets MODEL_ID override it', () => {
+    expect(loadEnv({ MODEL_PROVIDER: 'gemini' }).MODEL_ID).toBe('gemini-3.8-flash');
+    expect(loadEnv({ MODEL_PROVIDER: 'meta', MODEL_ID: 'muse-spark-1.2' }).MODEL_ID).toBe('muse-spark-1.2');
+    expect(() => loadEnv({ MODEL_PROVIDER: 'openai' })).toThrow(/MODEL_PROVIDER/);
   });
 
   it('rejects invalid numbers', () => {

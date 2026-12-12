@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ModelError } from '../src/llm/gemini.js';
+import { ModelError } from '../src/llm/model.js';
 import { AnalyzeResponse, DISCLAIMER, ErrorResponse, ExplainResponse } from '../src/schemas/contract.js';
 import { buildTestApp, makeJpeg, makePdf, makePng, modelDown } from './helpers.js';
 import { saleExtraction, sampleATenancyFields, sampleCSaleFields, tenancyExtraction } from './samples.js';

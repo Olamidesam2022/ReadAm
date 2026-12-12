@@ -11,38 +11,11 @@ import {
 } from '@google/genai';
 import { z } from 'zod';
 
-/**
- * The only module that talks to Gemini. Everything else depends on the ModelClient interface,
- * so tests inject a fake and the pipeline never sees SDK types.
- */
+import { ModelError, type ModelClient, type ModelPart } from './model.js';
 
-export type ModelPart = { text: string } | { jpeg: Buffer };
+/** The Gemini implementation of ModelClient. */
 
-export type GenerateJsonRequest = {
-  systemInstruction: string;
-  parts: ModelPart[];
-  /** Output schema. Sent to Gemini as responseSchema; the caller still validates with Zod. */
-  schema: z.ZodType;
-  timeoutMs: number;
-};
-
-export interface ModelClient {
-  /** Returns the parsed JSON body of the model's reply. Throws ModelError on any failure. */
-  generateJson(request: GenerateJsonRequest): Promise<unknown>;
-}
-
-export type ModelErrorKind = 'timeout' | 'api' | 'blocked' | 'empty' | 'truncated' | 'invalid_json' | 'network';
-
-/** Carries a kind and HTTP status only. Never the prompt, the reply or the provider's message text. */
-export class ModelError extends Error {
-  constructor(
-    readonly kind: ModelErrorKind,
-    readonly status?: number,
-  ) {
-    super(`model_${kind}`);
-    this.name = 'ModelError';
-  }
-}
+export { ModelError, type GenerateJsonRequest, type ModelClient, type ModelErrorKind, type ModelPart } from './model.js';
 
 const BLOCKED_FINISH = new Set<string>([
   FinishReason.SAFETY,
