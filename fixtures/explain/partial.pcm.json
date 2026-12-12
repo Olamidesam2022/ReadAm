@@ -1,0 +1,65 @@
+{
+  "requestId": "mock-partial",
+  "lang": "pcm",
+  "summary": "Dis one resemble tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, for N180,000 per annum. Some part of di picture no clear, so we no see some details. Four things dey wey you suppose check before you sign.",
+  "flags": [
+    {
+      "id": "T-DURATION-MISSING",
+      "severity": "high",
+      "title": "Start date or how long e go last no clear",
+      "explanation": "Di agreement no clearly talk when di tenancy start or how long e go last, so e no clear when rent go due again or when e go end. Ask am: \"When di tenancy go start, how long e go last, and fit we write am down?\"",
+      "quote": null,
+      "missing": true
+    },
+    {
+      "id": "T-NOTICE-MISSING",
+      "severity": "high",
+      "title": "Notice period no dey",
+      "explanation": "Di agreement no talk how much notice each side go give before di tenancy end. Dem fit tell you make you comot with small warning. Ask am: \"How many months notice we go give each other, and fit we write am inside di agreement?\"",
+      "quote": null,
+      "missing": true
+    },
+    {
+      "id": "T-REPAIRS-UNCLEAR",
+      "severity": "low",
+      "title": "E no talk who go pay for repairs",
+      "explanation": "Di agreement no talk who go pay when something spoil for di house. Repair money dey cause quarrel between landlord and tenant. Ask am: \"Who go pay for repairs, and fit we write am inside di agreement?\"",
+      "quote": null,
+      "missing": true
+    },
+    {
+      "id": "T-DATE-MISSING",
+      "severity": "medium",
+      "title": "Agreement no get date",
+      "explanation": "Di agreement no show di date wey una make am. Date matter to know when rent and notice start. Ask am: \"Fit we write di date for di agreement when we sign am?\"",
+      "quote": null,
+      "missing": true
+    }
+  ],
+  "checklist": [
+    {
+      "id": "C-1",
+      "text": "Ask for notice clause wey dem write down before you sign."
+    },
+    {
+      "id": "C-2",
+      "text": "Ask landlord to show proof say na im get di house, or say dem give am power to rent am out."
+    },
+    {
+      "id": "C-3",
+      "text": "Make sure say di notice and rent-review terms dey written down."
+    },
+    {
+      "id": "C-4",
+      "text": "Collect receipt for every money wey you pay."
+    },
+    {
+      "id": "C-5",
+      "text": "Snap di signed agreement and keep one original copy."
+    },
+    {
+      "id": "C-6",
+      "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
+    }
+  ]
+}

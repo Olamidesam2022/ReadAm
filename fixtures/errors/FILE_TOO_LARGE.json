@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "FILE_TOO_LARGE",
+    "message": "This file is too large.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}
