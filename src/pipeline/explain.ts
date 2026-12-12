@@ -9,7 +9,7 @@ import type {
   TenancyResponseFields,
 } from '../schemas/contract.js';
 import { ExplainOutputSchema, type ExplainOutput } from '../schemas/explainOutput.js';
-import { loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './extract.js';
+import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './extract.js';
 
 /**
  * Step 5, explain (backend tab section 4): one model call that sees only the fired flags,
@@ -186,6 +186,7 @@ export async function explain(deps: StepDeps, input: ExplainInput): Promise<Expl
     if (timeoutMs <= 0) break;
 
     let reason: string;
+    let status: number | undefined;
     try {
       const raw = await deps.model.generateJson({ systemInstruction, parts, schema: ExplainOutputSchema, timeoutMs });
       const result = ExplainOutputSchema.safeParse(raw);
@@ -198,8 +199,13 @@ export async function explain(deps: StepDeps, input: ExplainInput): Promise<Expl
       }
     } catch (err) {
       reason = err instanceof ModelError ? err.kind : 'unknown';
+      status = err instanceof ModelError ? err.status : undefined;
+      if (err instanceof ModelError && isPermanent(err)) {
+        deps.log.warn({ step: 'explain', attempt, reason, status }, 'explain attempt failed');
+        break;
+      }
     }
-    deps.log.warn({ step: 'explain', attempt, reason }, 'explain attempt failed');
+    deps.log.warn({ step: 'explain', attempt, reason, status }, 'explain attempt failed');
   }
 
   deps.log.warn({ step: 'explain', fallback: true }, 'using static English fallback copy');

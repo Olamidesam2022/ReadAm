@@ -213,6 +213,13 @@ describe('POST /api/analyze: validation order and errors', () => {
     expect(model.counters.extract).toBe(1);
   });
 
+  it('does not retry a permanent config error (unknown model, bad key) and logs its status', async () => {
+    const { app, model, logLines } = buildTestApp({ model: { extract: [new ModelError('api', 404)] } });
+    expectError(await analyze(app, jpeg), 502, 'MODEL_FAILURE');
+    expect(model.counters.extract).toBe(1);
+    expect(logLines.some((l) => l.includes('"status":404'))).toBe(true);
+  });
+
   it('502 MODEL_FAILURE when the whole request runs past REQUEST_TIMEOUT_MS', async () => {
     const { app } = buildTestApp({ env: { REQUEST_TIMEOUT_MS: '400', MODEL_TIMEOUT_MS: '400' }, model: { delayMs: 1500 } });
     expectError(await analyze(app, jpeg), 502, 'MODEL_FAILURE');

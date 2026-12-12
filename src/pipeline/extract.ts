@@ -28,6 +28,11 @@ export function loadPrompt(name: string): string {
 /** Below this much remaining budget, a retry is not started. */
 export const MIN_RETRY_BUDGET_MS = 5_000;
 
+/** 4xx errors the provider says not to retry: bad request, auth, billing, permission, unknown model, too large. */
+const PERMANENT_STATUSES = new Set([400, 401, 402, 403, 404, 413]);
+export const isPermanent = (err: ModelError): boolean =>
+  err.kind === 'api' && err.status !== undefined && PERMANENT_STATUSES.has(err.status);
+
 export type StepDeps = { model: ModelClient; modelTimeoutMs: number; deadline: Deadline; log: Logger };
 
 export type Extraction =
@@ -81,6 +86,7 @@ export async function extract(deps: StepDeps, docType: DocType, pages: Buffer[])
     if (timeoutMs <= 0) break;
 
     let reason: string;
+    let status: number | undefined;
     try {
       const raw = await deps.model.generateJson({ systemInstruction, parts, schema, timeoutMs });
       const result = schema.safeParse(cleanStrings(raw));
@@ -91,12 +97,13 @@ export async function extract(deps: StepDeps, docType: DocType, pages: Buffer[])
       reason = 'schema_mismatch';
     } catch (err) {
       reason = err instanceof ModelError ? err.kind : 'unknown';
-      if (err instanceof ModelError && err.kind === 'blocked') {
-        deps.log.warn({ step: 'extract', attempt, reason }, 'model call failed');
-        break; // a safety block at temperature 0 will repeat
+      status = err instanceof ModelError ? err.status : undefined;
+      if (err instanceof ModelError && (err.kind === 'blocked' || isPermanent(err))) {
+        deps.log.warn({ step: 'extract', attempt, reason, status }, 'model call failed');
+        break; // a safety block or a request/config error (bad key, unknown model) will repeat
       }
     }
-    deps.log.warn({ step: 'extract', attempt, reason }, 'model call failed');
+    deps.log.warn({ step: 'extract', attempt, reason, status }, 'model call failed');
   }
 
   if (!parsed) throw new AppError('MODEL_FAILURE');
