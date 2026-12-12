@@ -1,0 +1,173 @@
+# ReadAm API
+
+Backend for **ReadAm** ("Read am before you sign am"). It takes a photo or PDF of a tenancy agreement or a receipt of sale, and returns a plain-language summary, risk flags and a "verify before you pay" checklist, in English or Nigerian Pidgin.
+
+The design follows the PRD: **AI extracts, rules decide, AI explains.**
+
+1. **Validate**: real type by magic bytes, size, page count.
+2. **Normalise**: HEIC and PDF pages become JPEG, with EXIF rotation applied and the long edge capped at 2000 px.
+3. **Extract**: one Gemini call reads the pages into structured fields with confidences. The output is checked with Zod.
+4. **Evaluate**: a deterministic rule engine (`src/rules/`) decides which flags fire. No model is involved.
+5. **Explain**: one Gemini call writes the summary and the flag explanations. Its output is post-validated: the same flags, the same checklist, no "illegal" or "invalid", and every explanation ends with a question. If that fails twice, static English copy is used instead.
+
+No database, no file storage, no auth. Uploads exist only in memory and are dropped once extraction ends. Extracted fields and fired flags are cached in memory for 10 minutes to serve the language toggle.
+
+## Quick start
+
+Requires **Node 22.13+**. Several required packages need Node 22 (see [Deviations](#deviations-from-the-prd)).
+
+```bash
+npm install
+cp .env.example .env        # then set GEMINI_API_KEY
+npm run dev                 # http://localhost:8080
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start with reload (tsx) |
+| `npm run build` / `npm start` | Compile to `dist/` / run the compiled server |
+| `npm test` | Run all tests (no API key or network needed) |
+| `npm run typecheck` | Type-check source, tests and scripts |
+| `npm run fixtures` | Regenerate `fixtures/` from the code |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | (required) | Gemini access. Server only, never logged or returned. The server refuses to start without it. |
+| `MODEL_ID` | `gemini-3.8-flash` | Gemini model, so it can change without a code edit |
+| `MODEL_THINKING_LEVEL` | model default | Optional: `MINIMAL`, `LOW`, `MEDIUM` or `HIGH`. Lower is faster. |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | The only allowed CORS origin (comma-separate for more than one) |
+| `PORT` | `8080` | Server port |
+| `RATE_LIMIT_PER_HOUR` | `10` | Requests per IP per hour on `/api/analyze` |
+| `EXPLAIN_RATE_LIMIT_PER_HOUR` | `60` | Requests per IP per hour on `/api/explain` |
+| `RESULT_TTL_SECONDS` | `600` | How long results are kept for `/api/explain` |
+| `RESULT_CACHE_MAX` | `500` | Cache cap. The oldest entry is evicted first. |
+| `MODEL_TIMEOUT_MS` | `25000` | Timeout per model call (the call is aborted) |
+| `REQUEST_TIMEOUT_MS` | `45000` | Timeout for the whole request. A retry happens only if the budget allows. |
+| `TRUST_PROXY` | `1` | Express `trust proxy`. `1` behind Render or Railway, `false` if clients connect directly. |
+| `BLUR_THRESHOLD` | `0` (off) | Optional variance-of-Laplacian blur pre-check for photos. Tune it on real photos before turning it on. |
+| `LOG_LEVEL` | `info` | pino log level |
+
+## Endpoints
+
+The response shapes are the contract in PRD section 7. They are defined in [src/schemas/contract.ts](src/schemas/contract.ts) and pinned by the fixtures.
+
+### `GET /health`
+
+Returns `{ "status": "ok" }`.
+
+### `POST /api/analyze`
+
+Multipart form fields: `file`, `docType` (`tenancy` | `sale`), `lang` (`en` | `pcm`).
+
+Validation runs in this order and stops at the first failure:
+
+1. Rate limit (429)
+2. File present and non-empty (415)
+3. Real type by magic bytes: JPEG, PNG, PDF, HEIC or HEIF (415)
+4. Size ≤ 10 MB (413)
+5. PDF ≤ 4 pages (413)
+6. `docType` and `lang` enums (400)
+
+```bash
+curl -F file=@lease.jpg -F docType=tenancy -F lang=en http://localhost:8080/api/analyze
+```
+
+Returns `requestId, docType, lang, readQuality, fields, summary, flags[], checklist[], disclaimer`. See [fixtures/flagged-tenancy.json](fixtures/flagged-tenancy.json).
+
+### `POST /api/explain`
+
+JSON `{ "requestId": "...", "lang": "pcm" }`. Re-runs only the explain step on the cached result. Returns `requestId, lang, summary, flags[], checklist[]`. Returns 410 `REQUEST_EXPIRED` once the result is gone, and 400 for a malformed body.
+
+```bash
+curl -H 'Content-Type: application/json' -d '{"requestId":"<id>","lang":"pcm"}' http://localhost:8080/api/explain
+```
+
+[postman_collection.json](postman_collection.json) covers all three endpoints. The analyze requests save `requestId` for the explain requests.
+
+[openapi.json](openapi.json) (OpenAPI 3.1, regenerate with `npm run openapi`) has the request and response schemas and an example for every response. Import it into Apidog, Postman or Swagger UI.
+
+### Response details the frontend should know
+
+- **`fields`**: every text field is `{ value, confidence }`. A value the model was unsure of (confidence < 0.4) is returned as `null`, with its confidence kept. The rules treat it as missing too, so the summary card and the flags always agree.
+- **Signatures**: booleans, as in section 7 (`tenancy`: landlord, tenant, witness; `sale`: seller, buyer, witness). Sale results also include `docKind` (`receipt` | `deed`) and `governorConsentMentioned` (boolean).
+- **`flags`**: `severity`, `quote` and `missing` always come from the rule engine, never from the model. A quote is always a substring of the extracted text. `/api/explain` returns the full flag objects, with the same ids and quotes as `/api/analyze`.
+- **`lang`** is the language the copy is actually written in. If the explain step falls back to static copy, `lang` is `en` even when `pcm` was requested.
+- **Checklist**: items linked to fired flags come first, then the standard items for the document type. The last item always ends with "confirm with your state land registry".
+- Every response that has a `requestId` also sends it in the `X-Request-Id` header. All `/api` responses are `Cache-Control: no-store`.
+
+## Errors
+
+Every error has the shape `{ "error": { "code", "message", "retryable" }, "requestId"? }`. Messages are in Pidgin when `lang` is `pcm`.
+
+| Code | HTTP | When |
+| --- | --- | --- |
+| `BAD_FILE_TYPE` | 415 | Missing, empty, unsupported or corrupt file |
+| `FILE_TOO_LARGE` | 413 | Over 10 MB, or over 4 PDF pages (with a page-specific message) |
+| `UNREADABLE_IMAGE` | 422 | The model reports `readQuality: unreadable`, or the optional blur check fails |
+| `WRONG_DOC_TYPE` | 422 | The model reports that the document is not the chosen type |
+| `RATE_LIMITED` | 429 | Over the hourly limit. Sends `Retry-After`. |
+| `MODEL_FAILURE` | 502 | Gemini error, timeout, safety block, empty or invalid output after one retry, or the 45 s request budget was used up |
+| `REQUEST_EXPIRED` | 410 | `requestId` is no longer in the cache |
+| `INTERNAL_ERROR` | 500 | Any unhandled error |
+| `BAD_REQUEST` | 400 | Not in the PRD table: `docType` or `lang` outside their enums, or a malformed explain body |
+| `NOT_FOUND` | 404 | Not in the PRD table: unknown route |
+
+## Rules and checklists
+
+- [src/rules/config.ts](src/rules/config.ts) holds every threshold and phrase list: `minConfidence` 0.4, `minNoticeDaysYearly` 30, the rent discretion phrases, the seller capacity phrases and so on. Tune rules here, not in the rule code.
+- [src/rules/tenancy.ts](src/rules/tenancy.ts) and [src/rules/sale.ts](src/rules/sale.ts) hold the 24 rules from PRD section 9.
+- [src/rules/flagCopy.ts](src/rules/flagCopy.ts) holds the static English title, explanation and question for each flag.
+- [src/rules/checklists.ts](src/rules/checklists.ts) holds the static checklists.
+
+Interpretation choices worth a lawyer's review:
+
+- `T-DURATION-MISSING` fires if either the start date or the term is missing.
+- `T-WITNESS-MISSING` and `S-WITNESS-MISSING` fire if the witness signature or name is missing, or if a witness space is left blank. That last case is how sample D, "one witness missing", is detected.
+- `S-PROPERTY-VAGUE` fires if the location, size or boundary is missing, or if the boundary has no measurement, beacon or survey reference.
+- `S-PRICE-MISSING` covers a missing price, or a paid amount higher than the total. A paid amount lower than the total is `S-PAYMENT-PARTIAL`, so the same issue never fires twice.
+- `S-SELLER-CAPACITY` uses an extra extraction field, `authorityReference` (power of attorney, family resolution and so on), to tell whether authority is referenced.
+
+## Fixtures for the frontend
+
+`fixtures/` is generated by `npm run fixtures` from the same samples, rule engine and schemas the API uses. A test fails if the files drift from the code.
+
+- `flagged-tenancy`, `flagged-sale`, `clean-tenancy`, `partial`: full analyze responses, each with a `.pcm.json` Pidgin variant.
+- `explain/<name>[.pcm].json`: matching `/api/explain` responses.
+- `errors/<CODE>[.pcm].json`: one per error code, plus `FILE_TOO_LARGE-pages`. `errors/statuses.json` maps each code to its HTTP status.
+
+The Pidgin copy in the fixtures and the Pidgin error messages are written in plain Pidgin, but they have not yet had a native-speaker review (PRD open question).
+
+## Tests
+
+`npm test` runs 136 tests with no API key and no network access:
+
+- **Rule engine**: each rule has a case that fires it and one that does not. PRD samples A to E return exactly their expected flags, and the clean sample returns none. Quotes are substrings of the extracted text.
+- **API**: every error code; the validation order; PDF page limits; the explain step with the same flag ids in Pidgin; the static fallback when only explain fails; retry once, but not after a safety block; the request timeout; the rate limit with `Retry-After`; CORS; 10 concurrent analyses; and a check that no document text, names or file names appear in the logs.
+- **Gemini client**: the real `@google/genai` SDK runs against a local stub server. The tests check that the request carries `inlineData` JPEG parts, `systemInstruction`, temperature 0, JSON mode and a `responseSchema`. They also check that blocks, empty replies, non-JSON, truncation, HTTP errors and timeouts each map to the right failure.
+
+Before the demo, still run the five real sample documents against a live key. That is the PRD acceptance test.
+
+## Deploying (Render or Railway)
+
+1. Deploy from the `Dockerfile` (Node 22 slim, runs as a non-root user, health check on `/health`).
+2. Set `GEMINI_API_KEY`, `FRONTEND_ORIGIN` (your Vercel URL) and, if needed, `MODEL_ID`.
+3. HTTPS is terminated by the host. Keep `TRUST_PROXY=1` so the rate limit sees real client IPs.
+4. On free tiers that sleep when idle, the frontend can call `/health` on page load to wake the server.
+
+## Logging and privacy
+
+Logs are structured pino JSON and contain only the request id, document type, language, step timings, outcome, error codes, HTTP method, path and status. Error logs record error names, never error messages, because messages such as JSON parse errors can echo document text. A test enforces this.
+
+## Deviations from the PRD
+
+| PRD | Here | Why |
+| --- | --- | --- |
+| Claude API, `ANTHROPIC_API_KEY` | Google Gemini via `@google/genai`, `GEMINI_API_KEY` | Team decision |
+| Node 20 | Node 22.13+ | `file-type` 22, `pdf-to-img` 7, `nanoid` 6, `helmet` 9 and `vitest` 5 require Node 22 |
+| Errors: 7 codes | Adds `BAD_REQUEST` (400) and `NOT_FOUND` (404) | The PRD asks for a 400 but gives no code for it |
+| Extraction schema | Adds `authorityReference` (sale) and `blankWitnessLine` (both) | Needed to decide `S-SELLER-CAPACITY` and "one witness missing". `authorityReference` also appears in the response `fields`. |
+| `/api/explain` flags: `id, title, explanation` | Full flag objects (adds `severity`, `quote`, `missing`) | A superset, so the frontend can swap the flags in place |
+| Rate limit on analyze only | Also a looser limit on explain (60/hour) | Each explain call costs a model call |
+# readama-backend
