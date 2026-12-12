@@ -218,6 +218,12 @@ describe('rule behaviour', () => {
     expect(ids(evaluate('tenancy', f, { ...rulesConfig, minNoticeDaysYearly: 60 }))).toContain('T-NOTICE-SHORT');
   });
 
+  it('flags one-sided rent increase wording beyond the PRD examples', () => {
+    const base = cleanTenancyFields();
+    expect(tenancyIds({ ...base, rentReviewClause: t('The landlord may increase the rent at any time.') })).toContain('T-RENT-DISCRETION');
+    expect(tenancyIds({ ...base, rentReviewClause: t('The landlord may increase the rent at any time with the consent of the tenant.') })).not.toContain('T-RENT-DISCRETION');
+  });
+
   it('does not apply T-NOTICE-SHORT to monthly tenancies', () => {
     const f = {
       ...cleanTenancyFields(),

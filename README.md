@@ -36,7 +36,7 @@ npm run dev                 # http://localhost:8080
 | --- | --- | --- |
 | `GEMINI_API_KEY` | (required) | Gemini access. Server only, never logged or returned. The server refuses to start without it. |
 | `MODEL_ID` | `gemini-3.8-flash` | Gemini model, so it can change without a code edit |
-| `MODEL_THINKING_LEVEL` | model default | Optional: `MINIMAL`, `LOW`, `MEDIUM` or `HIGH`. Lower is faster. |
+| `MODEL_THINKING_LEVEL` | `LOW` | `LOW`, `MEDIUM` or `HIGH` (`MINIMAL` is rejected by gemini-3.8-flash). Higher is slower: higher levels can exceed `MODEL_TIMEOUT_MS`. |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | The only allowed CORS origin (comma-separate for more than one) |
 | `PORT` | `8080` | Server port |
 | `RATE_LIMIT_PER_HOUR` | `10` | Requests per IP per hour on `/api/analyze` |

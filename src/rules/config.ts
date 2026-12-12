@@ -21,6 +21,11 @@ export const rulesConfig = {
     'as the landlord deems fit',
     'reviewed by the landlord',
     'subject to review by the landlord',
+    'may increase',
+    'may review',
+    'may revise',
+    'at any time',
+    'reserves the right',
   ],
   /** Wording showing a rent change needs both parties, which stops T-RENT-DISCRETION firing. */
   rentReviewMutualPhrases: ['mutual', 'by agreement', 'agreed by both', 'both parties', 'with the consent of the tenant'],

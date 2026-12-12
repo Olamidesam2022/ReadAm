@@ -10,7 +10,7 @@ const EnvSchema = z.object({
   GEMINI_API_KEY: z.string().trim().min(1).optional(),
   MODEL_ID: z.string().trim().min(1).default('gemini-3.8-flash'),
   /** Optional Gemini thinking level (MINIMAL, LOW, MEDIUM, HIGH). Unset = model default. */
-  MODEL_THINKING_LEVEL: z.enum(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']).optional(),
+  MODEL_THINKING_LEVEL: z.enum(['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']).default('LOW'),
 
   /** Comma-separated list. The PRD expects exactly one: the frontend origin. */
   FRONTEND_ORIGIN: z.string().trim().min(1).default('http://localhost:5173'),

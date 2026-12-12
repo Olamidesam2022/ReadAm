@@ -171,7 +171,8 @@ export function createGeminiClient(options: GeminiOptions): ModelClient {
         responseMimeType: 'application/json',
         responseSchema: toGeminiSchema(schema),
         abortSignal: controller.signal,
-        httpOptions: { timeout: timeoutMs, retryOptions: { attempts: 1 } },
+        // The SDK's own timeout sits just past ours, so a slow call is always reported as 'timeout', not 'api'.
+        httpOptions: { timeout: timeoutMs + 1000, retryOptions: { attempts: 1 } },
       };
       if (options.thinkingLevel) config.thinkingConfig = { thinkingLevel: ThinkingLevel[options.thinkingLevel] };
 
