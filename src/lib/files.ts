@@ -1,7 +1,7 @@
 import { compress } from './imageCompress';
 
 export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const MAX_RAW_IMAGE_BYTES = MAX_UPLOAD_BYTES;
+const MAX_RAW_IMAGE_BYTES = MAX_UPLOAD_BYTES; // before compression
 export const MAX_PDF_PAGES = 10;
 const MIN_LONG_EDGE = 600;
 const MIN_SHORT_EDGE = 300;
@@ -80,13 +80,13 @@ function jpgName(name: string): string {
   return `${dot > 0 ? name.slice(0, dot) : name || 'document'}.jpg`;
 }
 
-export async function prepareFile(file: File): Promise<PrepareResult> {
+export async function prepareFile(file: File, maxBytes = MAX_UPLOAD_BYTES): Promise<PrepareResult> {
   const kind = detectKind(file);
   if (!kind) return { ok: false, code: 'type' };
   if (file.size === 0) return { ok: false, code: 'corrupt' };
 
   if (kind === 'pdf') {
-    if (file.size > MAX_UPLOAD_BYTES) return { ok: false, code: 'size' };
+    if (file.size > maxBytes) return { ok: false, code: 'size' };
     const head = await readHead(file, 1024);
     if (!ascii(head, 0, head.length).includes('%PDF-')) return { ok: false, code: 'corrupt' };
     const pages = await countPdfPages(file);
@@ -99,7 +99,7 @@ export async function prepareFile(file: File): Promise<PrepareResult> {
 
   if (kind === 'heic') {
     // Most browsers cannot decode HEIC, so it is sent as it is.
-    if (file.size > MAX_UPLOAD_BYTES) return { ok: false, code: 'size' };
+    if (file.size > maxBytes) return { ok: false, code: 'size' };
     const head = await readHead(file, 12);
     if (head.length < 12 || ascii(head, 4, 8) !== 'ftyp') return { ok: false, code: 'corrupt' };
     return {
@@ -127,7 +127,7 @@ export async function prepareFile(file: File): Promise<PrepareResult> {
   // Keep the original if it was already a small JPEG that compression made bigger.
   const useOriginal = file.type === 'image/jpeg' && file.size <= result.blob.size && longEdge <= 2000;
   const blob = useOriginal ? file : result.blob;
-  if (blob.size > MAX_UPLOAD_BYTES) return { ok: false, code: 'size' };
+  if (blob.size > maxBytes) return { ok: false, code: 'size' };
 
   return {
     ok: true,

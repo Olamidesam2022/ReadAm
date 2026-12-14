@@ -24,8 +24,8 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
   );
 
   return (
-    <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-results items-center justify-between gap-2 px-4 py-2">
+    <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+      <div className="mx-auto flex max-w-results flex-wrap items-center justify-between gap-2 px-4 py-2">
         {homeHref ? (
           <a href={homeHref} className="inline-flex min-h-touch items-center gap-2 rounded focus-ring" aria-label={t.wordmarkLabel}>
             {wordmark}
@@ -33,7 +33,7 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
         ) : (
           <div className="inline-flex min-h-touch items-center gap-2">{wordmark}</div>
         )}
-        <div className="flex items-center gap-1 sm:gap-2">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
           {onShowHelp ? (
             <button
               type="button"

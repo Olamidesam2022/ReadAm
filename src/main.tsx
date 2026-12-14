@@ -6,6 +6,14 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ToastProvider } from './components/Toast';
+import { watchInstall } from './pwa/install';
+
+watchInstall();
+
+// There is no service worker in dev. Remove one left behind by a production build on the same address.
+if (import.meta.env.DEV) {
+  void navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((registration) => void registration.unregister()));
+}
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Root element #root not found');

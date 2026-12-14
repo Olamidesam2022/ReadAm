@@ -13,11 +13,11 @@ export function DisclaimerBar({ detail }: DisclaimerBarProps) {
   const detailId = useId();
 
   return (
-    <aside aria-label={t.disclaimer} className="sticky bottom-0 z-20 border-t border-line bg-surface shadow-bar">
+    <aside aria-label={t.disclaimer} className="sticky bottom-0 z-20 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-bar">
       <div className="mx-auto max-w-results px-4 py-1">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-x-3">
           <Scale aria-hidden="true" className="size-5 shrink-0 text-muted" />
-          <p className="min-w-0 flex-1 py-2 text-xs text-ink sm:text-sm">{t.disclaimer}</p>
+          <p className="min-w-0 flex-1 basis-28 py-2 text-xs text-ink sm:text-sm">{t.disclaimer}</p>
           <button
             type="button"
             aria-expanded={expanded}

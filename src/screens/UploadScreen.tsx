@@ -1,5 +1,5 @@
 import { ArrowRight, WifiOff } from 'lucide-react';
-import { useEffect, useRef, type Dispatch } from 'react';
+import { useEffect, useRef, type Dispatch, type ReactNode } from 'react';
 import { Button } from '../components/Button';
 import { DOC_TYPE_ERROR_ID, DocTypePicker } from '../components/DocTypePicker';
 import { Dropzone, FILE_ERROR_ID, type DropzoneHandle } from '../components/Dropzone';
@@ -13,9 +13,10 @@ interface UploadScreenProps {
   online: boolean;
   onFile: (file: File) => void;
   onCancel: () => void;
+  modeSwitch: ReactNode;
 }
 
-export function UploadScreen({ state, dispatch, online, onFile, onCancel }: UploadScreenProps) {
+export function UploadScreen({ state, dispatch, online, onFile, onCancel, modeSwitch }: UploadScreenProps) {
   const { t } = useI18n();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const docTypeRef = useRef<HTMLInputElement>(null);
@@ -55,6 +56,7 @@ export function UploadScreen({ state, dispatch, online, onFile, onCancel }: Uplo
         {t.headline}
       </h1>
       <p className="mt-2 text-base text-muted">{t.intro}</p>
+      <div className="mt-6">{modeSwitch}</div>
 
       <form
         noValidate
@@ -108,7 +110,7 @@ export function UploadScreen({ state, dispatch, online, onFile, onCancel }: Uplo
           </Button>
           {!online ? (
             <p id="offline-help" className="mt-2 flex items-center gap-2 text-sm text-muted">
-              <WifiOff aria-hidden="true" className="size-4" />
+              <WifiOff aria-hidden="true" className="size-4 shrink-0" />
               {t.offlineHelp}
             </p>
           ) : null}

@@ -1,12 +1,10 @@
-import { CheckCircle2, Circle, Loader2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
-import { Button } from '../components/Button';
-import { Dialog } from '../components/Dialog';
+import { useEffect, useRef, useState } from 'react';
+import { CancelButton } from '../components/CancelButton';
 import { FileThumb } from '../components/FileThumb';
 import { Notice } from '../components/Notice';
+import { StageList, type StageStatus } from '../components/StageList';
 import { scaled } from '../lib/devFlags';
 import type { PreparedFile } from '../lib/files';
-import { cn } from '../lib/cn';
 import { formatBytes } from '../lib/format';
 import { useI18n } from '../lib/i18n';
 
@@ -20,7 +18,7 @@ export function stageFor(elapsedMs: number): 1 | 2 | 3 {
   return 3;
 }
 
-function useElapsed(startedAt: number): number {
+export function useElapsed(startedAt: number): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
@@ -40,11 +38,7 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
   const elapsed = useElapsed(startedAt);
   const stage = stageFor(elapsed);
   const slow = elapsed >= scaled(SLOW_NOTICE_AT);
-  const [confirmOpen, setConfirmOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const keepWaitingRef = useRef<HTMLButtonElement>(null);
-  const titleId = useId();
-  const bodyId = useId();
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -65,33 +59,13 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
         </div>
       </div>
 
-      <ol className="card mt-4 divide-y divide-line">
-        {t.stages.map((label, index) => {
+      <StageList
+        stages={t.stages.map((label, index) => {
           const n = index + 1;
-          const status = n < stage ? 'done' : n === stage ? 'active' : 'pending';
-          return (
-            <li
-              key={label}
-              aria-current={status === 'active' ? 'step' : undefined}
-              className={cn('flex min-h-touch items-center gap-3 px-4 py-3', status === 'active' && 'bg-success-bg')}
-            >
-              {status === 'done' ? (
-                <CheckCircle2 aria-hidden="true" className="size-6 shrink-0 text-primary" />
-              ) : status === 'active' ? (
-                <Loader2 aria-hidden="true" className="size-6 shrink-0 text-primary motion-safe:animate-spin" />
-              ) : (
-                <Circle aria-hidden="true" className="size-6 shrink-0 text-line-strong" />
-              )}
-              <span className={cn('flex-1', status === 'active' ? 'font-semibold text-ink' : status === 'done' ? 'text-ink' : 'text-muted')}>
-                {label}
-              </span>
-              <span className={cn('text-xs font-medium', status === 'active' ? 'text-success-fg' : 'text-muted')}>
-                {t.stageStatus[status]}
-              </span>
-            </li>
-          );
+          const status: StageStatus = n < stage ? 'done' : n === stage ? 'active' : 'pending';
+          return { label, status, statusText: t.stageStatus[status] };
         })}
-      </ol>
+      />
 
       <p aria-live="polite" className="sr-only">
         {t.stageAnnouncement(stage, t.stages[stage - 1] ?? '')}
@@ -104,39 +78,13 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
       ) : null}
 
       <div className="mt-6">
-        <Button variant="secondary" onClick={() => setConfirmOpen(true)}>
-          {t.cancel}
-        </Button>
+        <CancelButton
+          title={t.cancelConfirmTitle}
+          body={t.cancelConfirmBody}
+          confirmLabel={t.cancelAnalysis}
+          onConfirm={onCancelConfirmed}
+        />
       </div>
-
-      <Dialog
-        open={confirmOpen}
-        onClose={() => setConfirmOpen(false)}
-        labelledBy={titleId}
-        describedBy={bodyId}
-        initialFocusRef={keepWaitingRef}
-      >
-        <h2 id={titleId} className="text-lg font-semibold">
-          {t.cancelConfirmTitle}
-        </h2>
-        <p id={bodyId} className="mt-2 text-muted">
-          {t.cancelConfirmBody}
-        </p>
-        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setConfirmOpen(false);
-              onCancelConfirmed();
-            }}
-          >
-            {t.cancelAnalysis}
-          </Button>
-          <Button ref={keepWaitingRef} onClick={() => setConfirmOpen(false)}>
-            {t.keepWaiting}
-          </Button>
-        </div>
-      </Dialog>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Button } from '../components/Button';
 import { Notice } from '../components/Notice';
 import { formatCountdown } from '../lib/format';
 import { useI18n } from '../lib/i18n';
-import type { FlowError } from '../state/flow';
+import type { FlowError, FlowErrorKind } from '../state/flow';
 
 interface ErrorScreenProps {
   error: FlowError;
@@ -17,6 +17,8 @@ interface ErrorScreenProps {
   onChangeFile: () => void;
   onRetakeFile: (file: File) => void;
   onStartOver: () => void;
+  /** Replaces the standard text for some errors, e.g. when there are several files. */
+  bodies?: Partial<Record<FlowErrorKind, string>>;
 }
 
 function useRetryCountdown(error: FlowError): number {
@@ -158,7 +160,7 @@ export function ErrorScreen(props: ErrorScreenProps) {
         <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-xl font-semibold">
           {title}
         </h1>
-        <p className="mx-auto mt-2 max-w-md text-muted">{body}</p>
+        <p className="mx-auto mt-2 max-w-md text-muted">{props.bodies?.[error.kind] ?? body}</p>
         {extra}
         <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">{actions}</div>
       </div>

@@ -98,5 +98,25 @@ export function createXhrTransport(baseUrl: string): Transport {
         signal,
       });
     },
+    message(req, signal) {
+      const { requestId, flagIds, recipient, channel, tone, lang } = req;
+      return send({
+        method: 'POST',
+        url: `${baseUrl}/api/message`,
+        body: JSON.stringify({ requestId, flagIds, recipient, channel, tone, lang }),
+        contentType: 'application/json',
+        signal,
+      });
+    },
+    compare(req, signal, callbacks) {
+      const form = new FormData();
+      // files[] and docTypes[] are parallel lists: the nth type belongs to the nth file.
+      for (const doc of req.documents) {
+        form.append('files[]', doc.file, doc.fileName);
+        form.append('docTypes[]', doc.docType);
+      }
+      form.append('lang', req.lang);
+      return send({ method: 'POST', url: `${baseUrl}/api/compare`, body: form, signal, ...callbacks });
+    },
   };
 }

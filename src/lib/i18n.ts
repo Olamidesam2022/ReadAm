@@ -1,7 +1,10 @@
 import { createContext, useContext } from 'react';
 import type { DocType, Lang, Severity } from '../api/schemas';
+import { featuresEn, featuresPcm } from './i18nFeatures';
 
 const en = {
+  ...featuresEn,
+
   langName: { en: 'English', pcm: 'Pidgin' } as Record<Lang, string>,
   langToggleLabel: 'Language',
   skipToContent: 'Skip to main content',
@@ -23,6 +26,8 @@ const en = {
   docTypes: {
     tenancy: { title: 'Tenancy agreement', description: 'Renting a house, flat, room or shop.' },
     sale: { title: 'Receipt of sale or deed', description: 'Buying land or a house.' },
+    survey_plan: { title: 'Survey plan', description: 'The drawing that shows the size and position of the land.' },
+    authority_letter: { title: 'Power of attorney or family letter', description: 'A paper that lets someone act for the owner.' },
   } as Record<DocType, { title: string; description: string }>,
   docTypeError: 'Choose a document type to continue.',
   fileLegend: 'Add your document',
@@ -48,11 +53,11 @@ const en = {
   privacyLine: 'Your document is not saved.',
   privacyTitle: 'Your privacy',
   privacyBody:
-    'Your document is only used to write this explanation. We do not keep the file or the result, and nothing is saved on this device. When you leave or start again, it is gone.',
+    'Your document is only used to write this explanation. We do not keep the file or the result, and neither is saved on this device. When you leave or start again, it is gone.',
   close: 'Close',
   analyse: 'Analyse document',
   analysing: 'Analysing…',
-  offlineHelp: 'You need an internet connection to analyse a document.',
+  offlineHelp: 'Analysis needs an internet connection. Reading guides works offline.',
 
   processingTitle: 'Reading your document',
   processingIntro: 'This usually takes less than a minute.',
@@ -68,7 +73,6 @@ const en = {
   cancelledToast: 'Analysis cancelled. Your file is still selected.',
 
   resultsTitle: 'Here is what we found',
-  partialBanner: 'Some details were hard to read. Check them against your original.',
   summaryTitle: 'Summary',
   fieldLabels: {
     parties: 'Parties',
@@ -84,9 +88,11 @@ const en = {
   signatureRoles: {
     tenancy: { firstParty: 'Landlord', secondParty: 'Tenant', witness: 'Witness' },
     sale: { firstParty: 'Seller', secondParty: 'Buyer', witness: 'Witness' },
+    survey_plan: { firstParty: 'Surveyor', secondParty: 'Owner', witness: 'Witness' },
+    authority_letter: { firstParty: 'Giver', secondParty: 'Receiver', witness: 'Witness' },
   } as Record<DocType, { firstParty: string; secondParty: string; witness: string }>,
   signatureState: { yes: 'signed', no: 'not signed', unknown: 'unclear' },
-  goodDocNote: 'No major red flags found. Still read every clause.',
+  goodDocNote: 'No major red flags found. Still read every clause and verify at the land registry.',
   flagsTitle: 'Things to check',
   flagsCount: (n: number) => (n === 1 ? '1 item' : `${n} items`),
   noFlags: 'We did not find anything to flag in this document.',
@@ -245,7 +251,7 @@ const en = {
     langTitle: 'In English or Pidgin',
     langBody: 'Switch language at any time, even after your result is ready. Same paper, same flags, in the words you are most comfortable with.',
     privacyTitle: 'Your paper stays your business',
-    privacyPoints: ['We do not keep your file or your result.', 'Nothing is saved on your phone.', 'No account, no phone number, no email.'],
+    privacyPoints: ['We do not keep your file or your result.', 'Your paper is never saved on your phone.', 'No account, no phone number, no email.'],
     privacyCaption: 'Gone when you leave',
     faqTitle: 'Questions',
     faqs: [
@@ -281,6 +287,8 @@ const en = {
 export type Strings = typeof en;
 
 const pcm: Strings = {
+  ...featuresPcm,
+
   langName: { en: 'English', pcm: 'Pidgin' },
   langToggleLabel: 'Language',
   skipToContent: 'Jump go main content',
@@ -302,6 +310,8 @@ const pcm: Strings = {
   docTypes: {
     tenancy: { title: 'Tenancy agreement', description: 'To rent house, flat, room or shop.' },
     sale: { title: 'Receipt of sale or deed', description: 'To buy land or house.' },
+    survey_plan: { title: 'Survey plan', description: 'Di drawing wey show di size and position of di land.' },
+    authority_letter: { title: 'Power of attorney or family letter', description: 'Paper wey allow person act for di owner.' },
   },
   docTypeError: 'Choose di document type before you continue.',
   fileLegend: 'Add your document',
@@ -327,11 +337,11 @@ const pcm: Strings = {
   privacyLine: 'We no dey save your document.',
   privacyTitle: 'Your privacy',
   privacyBody:
-    'We dey use your document only to write dis explanation. We no dey keep di file or di result, and nothing dey save for dis phone or computer. Once you comot or start again, e don go.',
+    'We dey use your document only to write dis explanation. We no dey keep di file or di result, and none of dem dey save for dis phone or computer. Once you comot or start again, e don go.',
   close: 'Close',
   analyse: 'Check di document',
   analysing: 'E dey check…',
-  offlineHelp: 'You need internet connection to check document.',
+  offlineHelp: 'To check document need internet. You fit still read di guides offline.',
 
   processingTitle: 'We dey read your document',
   processingIntro: 'E no dey pass one minute.',
@@ -347,7 +357,6 @@ const pcm: Strings = {
   cancelledToast: 'We don cancel am. Your file still dey.',
 
   resultsTitle: 'See wetin we find',
-  partialBanner: 'Some details hard to read. Check dem with your original paper.',
   summaryTitle: 'Summary',
   fieldLabels: {
     parties: 'Di people',
@@ -363,9 +372,11 @@ const pcm: Strings = {
   signatureRoles: {
     tenancy: { firstParty: 'Landlord', secondParty: 'Tenant', witness: 'Witness' },
     sale: { firstParty: 'Seller', secondParty: 'Buyer', witness: 'Witness' },
+    survey_plan: { firstParty: 'Surveyor', secondParty: 'Owner', witness: 'Witness' },
+    authority_letter: { firstParty: 'Giver', secondParty: 'Receiver', witness: 'Witness' },
   },
   signatureState: { yes: 'don sign', no: 'never sign', unknown: 'no clear' },
-  goodDocNote: 'We no see any big red flag. But still read every clause.',
+  goodDocNote: 'We no see any big red flag. But still read every clause and verify for di land registry.',
   flagsTitle: 'Tins to check',
   flagsCount: (n: number) => (n === 1 ? '1 tin' : `${n} tins`),
   noFlags: 'We no see anytin to flag for dis document.',
@@ -524,7 +535,7 @@ const pcm: Strings = {
     langTitle: 'For English or Pidgin',
     langBody: 'Change language anytime, even after your result don ready. Same paper, same flags, for di words wey you understand well.',
     privacyTitle: 'Your paper na your business',
-    privacyPoints: ['We no dey keep your file or your result.', 'Nothing dey save for your phone.', 'No account, no phone number, no email.'],
+    privacyPoints: ['We no dey keep your file or your result.', 'Your paper no dey save for your phone.', 'No account, no phone number, no email.'],
     privacyCaption: 'Once you comot, e don go',
     faqTitle: 'Questions',
     faqs: [

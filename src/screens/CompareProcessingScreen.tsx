@@ -1,0 +1,73 @@
+import { useEffect, useRef } from 'react';
+import { CancelButton } from '../components/CancelButton';
+import { Notice } from '../components/Notice';
+import { StageList, type StageStatus } from '../components/StageList';
+import { scaled } from '../lib/devFlags';
+import { useI18n } from '../lib/i18n';
+import type { FilledSlot } from '../state/compareFlow';
+import { useElapsed } from './ProcessingScreen';
+
+// The API answers once for all documents, so, as in the single flow, the rows move on by time.
+const PER_DOCUMENT_MS = 4_000;
+const SLOW_NOTICE_AT = 45_000;
+
+interface CompareProcessingScreenProps {
+  slots: FilledSlot[];
+  startedAt: number;
+  onCancelConfirmed: () => void;
+}
+
+export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }: CompareProcessingScreenProps) {
+  const { t } = useI18n();
+  const c = t.compare;
+  const elapsed = useElapsed(startedAt);
+  /** Which row is active. After the last document it is the comparing row. */
+  const current = Math.min(slots.length, Math.floor(elapsed / Math.max(1, scaled(PER_DOCUMENT_MS))));
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
+  const statusOf = (index: number): StageStatus => (index < current ? 'done' : index === current ? 'active' : 'pending');
+
+  return (
+    <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
+      <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+        {c.processingTitle}
+      </h1>
+      <p className="mt-2 text-muted">{c.processingIntro}</p>
+
+      <StageList
+        stages={[
+          ...slots.map((slot, index) => ({
+            label: `${c.slotTitle(index + 1)}: ${t.docTypes[slot.docType].title}`,
+            detail: slot.file.name,
+            status: statusOf(index),
+            statusText: c.docStatus[statusOf(index)],
+          })),
+          { label: c.comparingStage, status: statusOf(slots.length), statusText: t.stageStatus[statusOf(slots.length)] },
+        ]}
+      />
+
+      <p aria-live="polite" className="sr-only">
+        {current < slots.length ? c.docAnnouncement(current + 1, slots.length) : c.comparingStage}
+      </p>
+
+      {elapsed >= scaled(SLOW_NOTICE_AT) ? (
+        <Notice tone="warning" role="status" className="mt-4">
+          {t.slowNotice}
+        </Notice>
+      ) : null}
+
+      <div className="mt-6">
+        <CancelButton
+          title={c.cancelConfirmTitle}
+          body={c.cancelConfirmBody}
+          confirmLabel={c.cancelConfirm}
+          onConfirm={onCancelConfirmed}
+        />
+      </div>
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { addDays, formatDay, localToday, toIso } from '../../lib/keyDates';
 import type {
   AnalyzeResponse,
   ChecklistItem,
@@ -5,6 +6,7 @@ import type {
   ExplainResponse,
   Fields,
   Flag,
+  KeyDateType,
   Lang,
   ReadQuality,
   Severity,
@@ -21,6 +23,17 @@ interface FixtureText {
   summary: string;
   flags: Record<string, { title: string; explanation: string; whyItMatters: string }>;
   checklist: ChecklistItem[];
+  /** Key date labels by id. */
+  dates?: Record<string, string>;
+}
+
+interface DateBase {
+  id: string;
+  type: KeyDateType;
+  /** Days from today, so every status can be seen on any day. Null: the date is unclear. */
+  inDays: number | null;
+  rawText: string;
+  confidence: number;
 }
 
 export interface ResultFixture {
@@ -29,6 +42,8 @@ export interface ResultFixture {
   fields: Fields;
   /** Order here is the order "returned by the API" (deliberately not sorted). */
   flags: FlagBase[];
+  /** Left out: the response has no keyDates, so the card is hidden. */
+  keyDates?: DateBase[];
   text: Record<Lang, FixtureText>;
 }
 
@@ -42,6 +57,13 @@ const WITNESS_WHY = {
   pcm: 'Witness dey help show say both sides sign with dia own mind. If wahala come later, paper wey witness sign go strong pass.',
 };
 
+const dayIn = (days: number) => addDays(localToday(), days);
+
+// The tenancy starts in 12 days and runs for two years, whatever day it is today.
+const STARTS_IN = 12;
+const ENDS_IN = STARTS_IN + 729;
+const CLEAN_ENDS_IN = 380;
+
 const RENT_REVIEW_QUOTE =
   "The Landlord reserves the right to review the rent payable under this Agreement at any time during the term, at the Landlord's sole discretion, and the Tenant shall pay such reviewed rent from the date stated in the Landlord's written notice, notwithstanding any advance payment already made by the Tenant for the remaining period of the term.";
 
@@ -53,7 +75,7 @@ export const FLAGGED_TENANCY: ResultFixture = {
     property: { value: '2-bedroom flat, 14 Adeola Street, Surulere, Lagos', confidence: 0.91 },
     amount: { value: 'NGN 1,800,000 a year (NGN 3,600,000 for 2 years, paid upfront)', confidence: 0.88 },
     duration: { value: '2 years', confidence: 0.9 },
-    keyDates: { value: 'Starts 1 Feb 2027 · Ends 31 Jan 2029', confidence: 0.86 },
+    keyDates: { value: `Starts ${formatDay(dayIn(STARTS_IN))} · Ends ${formatDay(dayIn(ENDS_IN))}`, confidence: 0.86 },
     signatures: { firstParty: true, secondParty: true, witness: false },
   },
   flags: [
@@ -62,6 +84,14 @@ export const FLAGGED_TENANCY: ResultFixture = {
     { id: 't-repairs', severity: 'low', quote: 'The Tenant shall be responsible for all repairs to the interior of the premises.', missing: false },
     { id: 't-notice', severity: 'high', quote: null, missing: true },
     { id: 't-witness', severity: 'medium', quote: null, missing: true },
+  ],
+  keyDates: [
+    { id: 'td-end', type: 'tenancy_end', inDays: ENDS_IN, rawText: 'for a term of two (2) years certain', confidence: 0.86 },
+    { id: 'td-review', type: 'other', inDays: null, rawText: 'at any time during the term', confidence: 0.4 },
+    { id: 'td-rent', type: 'rent_due', inDays: STARTS_IN, rawText: 'payable on or before the commencement date', confidence: 0.9 },
+    { id: 'td-caution', type: 'payment_due', inDays: -3, rawText: 'the caution deposit shall be paid upon signing', confidence: 0.72 },
+    { id: 'td-made', type: 'document_date', inDays: -10, rawText: 'THIS AGREEMENT is made', confidence: 0.93 },
+    { id: 'td-faults', type: 'notice_deadline', inDays: 41, rawText: 'within 29 days of the commencement date', confidence: 0.55 },
   ],
   text: {
     en: {
@@ -106,6 +136,14 @@ export const FLAGGED_TENANCY: ResultFixture = {
         { id: 'tc-5', text: 'Have a witness sign, and keep a signed copy for yourself.' },
         { id: 'tc-6', text: 'Pay by bank transfer and keep every receipt.' },
       ],
+      dates: {
+        'td-end': 'Tenancy ends',
+        'td-review': 'Rent review',
+        'td-rent': 'Rent for both years is due',
+        'td-caution': 'Caution fee payment',
+        'td-made': 'Agreement signed',
+        'td-faults': 'Last day to report faults or damage that was already in the flat when you moved in',
+      },
     },
     pcm: {
       summary:
@@ -149,6 +187,14 @@ export const FLAGGED_TENANCY: ResultFixture = {
         { id: 'tc-5', text: 'Make witness sign, and keep one signed copy for yourself.' },
         { id: 'tc-6', text: 'Pay through bank transfer and keep every receipt.' },
       ],
+      dates: {
+        'td-end': 'Di tenancy go end',
+        'td-review': 'Rent review',
+        'td-rent': 'Time to pay rent for di two years',
+        'td-caution': 'Caution fee payment',
+        'td-made': 'Di day dem sign di agreement',
+        'td-faults': 'Last day to report any damage wey don dey di flat before you pack enter',
+      },
     },
   },
 };
@@ -165,9 +211,9 @@ export const FLAGGED_SALE: ResultFixture = {
     signatures: { firstParty: true, secondParty: true, witness: false },
   },
   flags: [
-    { id: 's-authority', severity: 'high', quote: 'signed on behalf of the Okon family', missing: false },
+    { id: 'S-SELLER-CAPACITY', severity: 'high', quote: 'signed on behalf of the Okon family', missing: false },
     { id: 's-boundaries', severity: 'high', quote: 'plot near the main road', missing: false },
-    { id: 's-title', severity: 'high', quote: null, missing: true },
+    { id: 'S-TITLE-NOT-REFERENCED', severity: 'high', quote: null, missing: true },
     { id: 's-witness', severity: 'medium', quote: null, missing: true },
   ],
   text: {
@@ -175,7 +221,7 @@ export const FLAGGED_SALE: ResultFixture = {
       summary:
         'This receipt records the sale of a plot on Ikot Ekpene Road, Calabar, from Mr E. Okon to Emeka Bassey for NGN 4,500,000. NGN 2,000,000 has been paid. The seller signs for his family, but nothing shows he has the right to sell, and the plot is not clearly described.',
       flags: {
-        's-authority': {
+        'S-SELLER-CAPACITY': {
           title: 'Seller signs as a family representative',
           explanation: "No document shows the seller's authority to sell.",
           whyItMatters:
@@ -187,7 +233,7 @@ export const FLAGGED_SALE: ResultFixture = {
           whyItMatters:
             'Without measurements, beacon numbers or a survey plan, it is hard to prove which land you bought. This is a common cause of land disputes and double sales.',
         },
-        's-title': {
+        'S-TITLE-NOT-REFERENCED': {
           title: 'No title document mentioned',
           explanation: 'The receipt does not mention a C of O, deed or any other title document.',
           whyItMatters:
@@ -211,7 +257,7 @@ export const FLAGGED_SALE: ResultFixture = {
       summary:
         'Dis receipt show say Mr E. Okon sell one plot for Ikot Ekpene Road, Calabar, give Emeka Bassey for NGN 4,500,000. Dem don pay NGN 2,000,000. Di seller sign for im family, but nothing show say e get right to sell, and dem no describe di plot well.',
       flags: {
-        's-authority': {
+        'S-SELLER-CAPACITY': {
           title: 'Seller sign as family representative',
           explanation: 'No document show say di seller get right to sell.',
           whyItMatters:
@@ -223,7 +269,7 @@ export const FLAGGED_SALE: ResultFixture = {
           whyItMatters:
             'If measurement, beacon number or survey plan no dey, e go hard to prove which land you buy. Na dis kain tin dey cause land wahala and double sale.',
         },
-        's-title': {
+        'S-TITLE-NOT-REFERENCED': {
           title: 'Dem no mention any title document',
           explanation: 'Di receipt no mention C of O, deed or any oda title document.',
           whyItMatters:
@@ -254,13 +300,14 @@ export const CLEAN_TENANCY: ResultFixture = {
     property: { value: 'Mini flat, 7 Ahmadu Bello Way, Kaduna', confidence: 0.93 },
     amount: { value: 'NGN 650,000 a year', confidence: 0.95 },
     duration: { value: '1 year', confidence: 0.95 },
-    keyDates: { value: 'Starts 1 Mar 2027 · Ends 28 Feb 2028 · 3 months notice', confidence: 0.9 },
+    keyDates: { value: `Ends ${formatDay(dayIn(CLEAN_ENDS_IN))} · 3 months notice`, confidence: 0.9 },
     signatures: { firstParty: true, secondParty: true, witness: true },
   },
   flags: [
     { id: 'c-service', severity: 'low', quote: 'The Tenant shall contribute to the maintenance of common areas.', missing: false },
     { id: 'c-renewal', severity: 'low', quote: 'This tenancy may be renewed by mutual agreement of both parties.', missing: false },
   ],
+  keyDates: [{ id: 'cd-end', type: 'tenancy_end', inDays: CLEAN_ENDS_IN, rawText: 'for a term of one (1) year', confidence: 0.9 }],
   text: {
     en: {
       summary:
@@ -283,6 +330,7 @@ export const CLEAN_TENANCY: ResultFixture = {
         { id: 'cc-3', text: 'Inspect the flat and write down any damage before you move in.' },
         { id: 'cc-4', text: 'Pay by bank transfer and keep every receipt.' },
       ],
+      dates: { 'cd-end': 'Tenancy ends' },
     },
     pcm: {
       summary:
@@ -305,6 +353,7 @@ export const CLEAN_TENANCY: ResultFixture = {
         { id: 'cc-3', text: 'Check di flat well and write down any damage before you pack enter.' },
         { id: 'cc-4', text: 'Pay through bank transfer and keep every receipt.' },
       ],
+      dates: { 'cd-end': 'Di tenancy go end' },
     },
   },
 };
@@ -324,6 +373,10 @@ export const PARTIAL_TENANCY: ResultFixture = {
     { id: 'p-margin', severity: 'low', quote: 'balance to be paid later', missing: false },
     { id: 'p-amount', severity: 'high', quote: null, missing: true },
     { id: 'p-tenant-sign', severity: 'medium', quote: null, missing: true },
+  ],
+  keyDates: [
+    { id: 'pd-start', type: 'other', inDays: null, rawText: '1st … 20…', confidence: 0.2 },
+    { id: 'pd-balance', type: 'payment_due', inDays: null, rawText: 'balance to be paid later', confidence: 0.5 },
   ],
   text: {
     en: {
@@ -351,6 +404,7 @@ export const PARTIAL_TENANCY: ResultFixture = {
         { id: 'pc-2', text: 'Ask the landlord for a clearer, typed copy.' },
         { id: 'pc-3', text: 'Confirm the rent, start date and duration in writing.' },
       ],
+      dates: { 'pd-start': 'Start of the tenancy', 'pd-balance': 'Balance payment' },
     },
     pcm: {
       summary:
@@ -377,6 +431,7 @@ export const PARTIAL_TENANCY: ResultFixture = {
         { id: 'pc-2', text: 'Ask landlord for clearer copy wey dem type.' },
         { id: 'pc-3', text: 'Confirm di rent, di start date and how long e go last for writing.' },
       ],
+      dates: { 'pd-start': 'When di tenancy start', 'pd-balance': 'Balance payment' },
     },
   },
 };
@@ -395,6 +450,7 @@ export function buildExplanation(fixture: ResultFixture, lang: Lang): ExplainRes
       };
     }),
     checklist: text.checklist,
+    ...(fixture.keyDates ? { keyDates: fixture.keyDates.map(({ id }) => ({ id, label: text.dates?.[id] ?? id })) } : {}),
   };
 }
 
@@ -418,12 +474,30 @@ export function buildAnalyzeResponse(fixture: ResultFixture, lang: Lang, request
     summary: text.summary,
     flags,
     checklist: text.checklist,
+    ...(fixture.keyDates
+      ? {
+          keyDates: fixture.keyDates.map(({ inDays, ...date }) => ({
+            ...date,
+            label: text.dates?.[date.id] ?? date.id,
+            date: inDays === null ? null : toIso(dayIn(inDays)),
+          })),
+        }
+      : {}),
     disclaimer: DISCLAIMER[lang],
   };
 }
 
 export function withoutFlags(fixture: ResultFixture): ResultFixture {
   return { ...fixture, flags: [] };
+}
+
+/** Keeps only one of the high flags, for risk levels that depend on a single one. */
+export function withOneHighFlag(fixture: ResultFixture, id: string): ResultFixture {
+  return { ...fixture, flags: fixture.flags.filter((flag) => flag.severity !== 'high' || flag.id === id) };
+}
+
+export function withoutDates(fixture: ResultFixture): ResultFixture {
+  return { ...fixture, keyDates: [] };
 }
 
 export function withoutChecklist(fixture: ResultFixture): ResultFixture {

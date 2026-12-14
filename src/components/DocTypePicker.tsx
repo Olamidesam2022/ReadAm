@@ -1,7 +1,8 @@
-import { AlertCircle, CheckCircle2, Circle, House, Landmark } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Circle } from 'lucide-react';
 import { forwardRef } from 'react';
 import type { DocType } from '../api/schemas';
 import { cn } from '../lib/cn';
+import { DOC_TYPES } from '../lib/docTypes';
 import { useI18n } from '../lib/i18n';
 
 interface DocTypePickerProps {
@@ -11,10 +12,7 @@ interface DocTypePickerProps {
   disabled?: boolean;
 }
 
-const TYPES: Array<{ type: DocType; Icon: typeof House }> = [
-  { type: 'tenancy', Icon: House },
-  { type: 'sale', Icon: Landmark },
-];
+const TYPES = DOC_TYPES.filter((entry) => entry.single);
 
 export const DOC_TYPE_ERROR_ID = 'doc-type-error';
 
@@ -24,9 +22,9 @@ export const DocTypePicker = forwardRef<HTMLInputElement, DocTypePickerProps>(fu
 ) {
   const { t } = useI18n();
   return (
-    <fieldset aria-describedby={showError ? DOC_TYPE_ERROR_ID : undefined} disabled={disabled}>
+    <fieldset className="min-w-0" aria-describedby={showError ? DOC_TYPE_ERROR_ID : undefined} disabled={disabled}>
       <legend className="mb-3 text-base font-semibold">{t.docTypeLegend}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {TYPES.map(({ type, Icon }, index) => {
           const selected = value === type;
           return (
@@ -59,7 +57,7 @@ export const DocTypePicker = forwardRef<HTMLInputElement, DocTypePickerProps>(fu
               >
                 <Icon aria-hidden="true" className="size-5" />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 flex-1 break-words">
                 <span className="block font-semibold">{t.docTypes[type].title}</span>
                 <span className={cn('block text-sm', selected ? 'text-ink' : 'text-muted')}>{t.docTypes[type].description}</span>
               </span>

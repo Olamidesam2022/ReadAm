@@ -1,5 +1,9 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+// A full file path. On Windows the address starts with "/C:", so drop that first slash.
+const EMPTY_MODULE = decodeURIComponent(new URL('./src/pdf/emptyModule.ts', import.meta.url).pathname).replace(/^\/(?=\w:)/, '');
 
 // CSP for production only: the dev server needs inline scripts for hot reload.
 function contentSecurityPolicy(apiBaseUrl: string): Plugin {
@@ -34,10 +38,45 @@ function contentSecurityPolicy(apiBaseUrl: string): Plugin {
   };
 }
 
+// Makes manifest.webmanifest and sw.js (from src/sw.ts) in production builds. Nothing happens in dev.
+const pwa = VitePWA({
+  strategies: 'injectManifest',
+  srcDir: 'src',
+  filename: 'sw.ts',
+  includeManifestIcons: false, // already in globPatterns
+  injectRegister: false, // src/pwa registers it, so it can ask before updating
+  manifest: {
+    id: '/',
+    name: 'ReadAm',
+    short_name: 'ReadAm',
+    description: 'Read am before you sign am. Understand a property paper before you sign or pay.',
+    lang: 'en',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    orientation: 'portrait',
+    theme_color: '#1F5C3F',
+    background_color: '#FAF8F4',
+    icons: [
+      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  },
+  injectManifest: {
+    // Everything the app needs to open without internet.
+    globPatterns: ['*.{html,svg}', 'icons/*.png', 'assets/*.{js,css}', 'assets/*-latin-*.woff2'],
+    // Optional parts are kept the first time they are used instead (see src/sw.ts). The mock never ships in a live build.
+    globIgnores: ['assets/{buildPdf,SpeechPlayer,engine,emptyModule,mockTransport}-*.js'],
+  },
+});
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_');
   return {
-    plugins: [react(), contentSecurityPolicy(env.VITE_API_BASE_URL ?? '')],
+    plugins: [react(), contentSecurityPolicy(env.VITE_API_BASE_URL ?? ''), pwa],
+    // Optional parts of jsPDF that ReadAm never uses.
+    resolve: { alias: Object.fromEntries(['html2canvas', 'dompurify', 'canvg'].map((name) => [name, EMPTY_MODULE])) },
     worker: { format: 'es' },
     build: {
       target: 'es2020',

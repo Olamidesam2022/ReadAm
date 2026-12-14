@@ -1,5 +1,6 @@
 export type ApiFailure =
   | { kind: 'file'; reason: 'type' | 'size' | 'pages' }
+  | { kind: 'compare_limit'; reason: 'too_many_files' | 'total_size' }
   | { kind: 'unreadable' }
   | { kind: 'wrong_doc' }
   | { kind: 'rate_limited'; retryAfterSec: number | null }

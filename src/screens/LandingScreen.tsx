@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import type { Lang, Severity } from '../api/schemas';
+import { InstallButton } from '../components/InstallButton';
+import { GuideLink } from '../components/SiteFooter';
 import { cn } from '../lib/cn';
 import { STRINGS, useI18n } from '../lib/i18n';
 
@@ -636,6 +638,10 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
             <span className="lp-display font-semibold text-ink">ReadAm</span> · {t.tagline}
           </p>
           <p>{l.footer}</p>
+        </div>
+        <div className="mx-auto mt-2 flex max-w-results flex-wrap gap-x-8">
+          <GuideLink />
+          <InstallButton />
         </div>
       </footer>
     </div>

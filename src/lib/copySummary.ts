@@ -1,13 +1,14 @@
-import type { AnalyzeResponse } from '../api/schemas';
+import type { AnalyzeResponse, Fields } from '../api/schemas';
 import type { Strings } from './i18n';
+import { describeRisk } from './risk';
 import { sortFlags, summaryFieldKeys, type SummaryFieldKey } from './results';
 
 export function fieldLabel(key: SummaryFieldKey, docType: AnalyzeResponse['docType'], t: Strings): string {
-  if (key === 'amount') return docType === 'sale' ? t.fieldLabels.amountSale : t.fieldLabels.amountTenancy;
+  if (key === 'amount') return docType === 'tenancy' ? t.fieldLabels.amountTenancy : t.fieldLabels.amountSale;
   return t.fieldLabels[key];
 }
 
-export function signaturesText(result: AnalyzeResponse, t: Strings): string {
+export function signaturesText(result: { docType: AnalyzeResponse['docType']; fields: Fields }, t: Strings): string {
   const roles = t.signatureRoles[result.docType];
   const state = (v: boolean | null) =>
     v === true ? t.signatureState.yes : v === false ? t.signatureState.no : t.signatureState.unknown;
@@ -16,7 +17,8 @@ export function signaturesText(result: AnalyzeResponse, t: Strings): string {
 }
 
 export function buildSummaryText(result: AnalyzeResponse, t: Strings): string {
-  const lines: string[] = [];
+  const risk = describeRisk(result, t);
+  const lines: string[] = [`${risk.title}: ${risk.reason} ${risk.next}`, ''];
   lines.push(`${t.copy.heading}: ${t.docTypes[result.docType].title}`);
   lines.push('');
   lines.push(t.summaryTitle.toUpperCase());

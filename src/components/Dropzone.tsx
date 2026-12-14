@@ -5,12 +5,12 @@ import { ACCEPT_ATTR, type FileErrorCode, type PreparedFile } from '../lib/files
 import { cn } from '../lib/cn';
 import { formatBytes } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import type { SlotError } from '../state/compareFlow';
 import { Button } from './Button';
 import { FileThumb } from './FileThumb';
 import { ProgressBar } from './ProgressBar';
 
 export const FILE_ERROR_ID = 'file-error';
-const FORMATS_ID = 'file-formats';
 
 type CameraPermission = 'granted' | 'denied' | 'prompt' | 'unknown';
 
@@ -47,21 +47,49 @@ export interface DropzoneHandle {
 interface DropzoneProps {
   file: PreparedFile | null;
   preparing: boolean;
-  error: FileErrorCode | null;
+  error: FileErrorCode | SlotError | null;
   uploading: boolean;
   uploadProgress: number;
   disabled: boolean;
   onFile: (file: File) => void;
   onRemove: () => void;
   onCameraDenied: () => void;
-  onCancelUpload: () => void;
+  /** Left out when the screen has its own cancel button. */
+  onCancelUpload?: () => void;
+  /** Must be different for each dropzone on the page. */
+  idPrefix?: string;
+  headingLevel?: 'h2' | 'h3';
+  /** Id of a heading to read before this one, such as "Document 2". */
+  groupLabelId?: string;
+  formats?: string;
+  /** Replaces the standard message for `error`. */
+  errorText?: string;
 }
 
 export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropzone(
-  { file, preparing, error, uploading, uploadProgress, disabled, onFile, onRemove, onCameraDenied, onCancelUpload },
+  {
+    file,
+    preparing,
+    error,
+    uploading,
+    uploadProgress,
+    disabled,
+    onFile,
+    onRemove,
+    onCameraDenied,
+    onCancelUpload,
+    idPrefix = 'file',
+    headingLevel: Heading = 'h2',
+    groupLabelId,
+    formats,
+    errorText,
+  },
   ref,
 ) {
   const { t } = useI18n();
+  const errorId = `${idPrefix}-error`;
+  const formatsId = `${idPrefix}-formats`;
+  const headingId = `${idPrefix}-heading`;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
@@ -123,7 +151,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
     if (!disabled) takeFirst(event.dataTransfer.files);
   };
 
-  const describedBy = [error ? FILE_ERROR_ID : null, FORMATS_ID].filter(Boolean).join(' ');
+  const describedBy = [error ? errorId : null, formatsId].filter(Boolean).join(' ');
 
   let body;
   if (uploading && file) {
@@ -141,11 +169,13 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
         <div className="mt-3">
           <ProgressBar value={uploadProgress} label={t.uploading} />
         </div>
-        <div className="mt-2 flex justify-end">
-          <Button variant="ghost" onClick={onCancelUpload}>
-            {t.cancelUpload}
-          </Button>
-        </div>
+        {onCancelUpload ? (
+          <div className="mt-2 flex justify-end">
+            <Button variant="ghost" onClick={onCancelUpload}>
+              {t.cancelUpload}
+            </Button>
+          </div>
+        ) : null}
       </div>
     );
   } else if (preparing) {
@@ -221,10 +251,10 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
   }
 
   return (
-    <section aria-labelledby="file-heading">
-      <h2 id="file-heading" className="mb-3 text-base font-semibold">
+    <section aria-labelledby={groupLabelId ? `${groupLabelId} ${headingId}` : headingId}>
+      <Heading id={headingId} className="mb-3 text-base font-semibold">
         {t.fileLegend}
-      </h2>
+      </Heading>
       {/* Not focusable on purpose: keyboard users use the buttons inside (no nested interactive elements). */}
       <div
         onDragEnter={onDragEnter}
@@ -247,13 +277,13 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
       >
         {body}
       </div>
-      <p id={FORMATS_ID} className="mt-2 text-sm text-muted">
-        {t.fileFormats}
+      <p id={formatsId} className="mt-2 text-sm text-muted">
+        {formats ?? t.fileFormats}
       </p>
       {error ? (
-        <p id={FILE_ERROR_ID} role="alert" className="mt-2 flex items-start gap-2 text-sm font-medium text-high-fg">
+        <p id={errorId} role="alert" className="mt-2 flex items-start gap-2 text-sm font-medium text-high-fg">
           <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-          {t.fileErrors[error]}
+          {errorText ?? t.fileErrors[error as FileErrorCode]}
         </p>
       ) : null}
 

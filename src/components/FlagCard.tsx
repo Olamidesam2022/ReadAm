@@ -1,8 +1,13 @@
-import { ChevronDown, SearchX } from 'lucide-react';
+import { ChevronDown, MessageSquareText, SearchX } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { Flag, Severity } from '../api/schemas';
 import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
+import { flagCardId } from '../lib/scroll';
+import { ListenButton } from '../speech/ListenButton';
+import { SpeakableText } from '../speech/SpeakableText';
+import type { SpeechBlock } from '../speech/SpeechProvider';
+import { Button } from './Button';
 import { SeverityChip } from './SeverityChip';
 
 export const QUOTE_LIMIT = 240;
@@ -20,7 +25,20 @@ export function truncateQuote(text: string, limit = QUOTE_LIMIT): string {
   return `${(lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
-export function FlagCard({ flag }: { flag: Flag }) {
+/** What "Listen" reads for a flag. The ids match the text shown in the card. */
+export function flagSpeech(flag: Flag): SpeechBlock[] {
+  return [
+    { id: `flag-title-${flag.id}`, text: flag.title },
+    { id: `flag-text-${flag.id}`, text: flag.explanation },
+  ].filter((block) => block.text);
+}
+
+interface FlagCardProps {
+  flag: Flag;
+  onDraft?: () => void;
+}
+
+export function FlagCard({ flag, onDraft }: FlagCardProps) {
   const { t } = useI18n();
   const [whyOpen, setWhyOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
@@ -32,12 +50,16 @@ export function FlagCard({ flag }: { flag: Flag }) {
   const isLong = quote !== null && quote.length > QUOTE_LIMIT;
 
   return (
-    <article aria-labelledby={titleId} className="card p-4 sm:p-5">
+    <article id={flagCardId(flag.id)} tabIndex={-1} aria-labelledby={titleId} className="card scroll-mt-4 p-4 focus-ring sm:p-5">
       <SeverityChip severity={flag.severity} />
       <h3 id={titleId} className="mt-3 text-lg font-semibold">
-        {flag.title}
+        <SpeakableText id={`flag-title-${flag.id}`} text={flag.title} />
       </h3>
-      {flag.explanation ? <p className="mt-1 text-base text-ink">{flag.explanation}</p> : null}
+      {flag.explanation ? (
+        <p className="mt-1 text-base text-ink">
+          <SpeakableText id={`flag-text-${flag.id}`} text={flag.explanation} />
+        </p>
+      ) : null}
 
       {quote !== null ? (
         <figure className={cn('mt-4 rounded border-l-4 bg-sand px-4 py-3', quoteBorder[flag.severity])}>
@@ -81,6 +103,21 @@ export function FlagCard({ flag }: { flag: Flag }) {
           </p>
         </div>
       ) : null}
+
+      <div className="mt-2 flex flex-wrap gap-1 border-t border-line pt-2 empty:hidden">
+        {onDraft ? (
+          <Button
+            variant="ghost"
+            className="!px-2 first:-ml-2"
+            icon={<MessageSquareText aria-hidden="true" className="size-5" />}
+            onClick={onDraft}
+            aria-label={`${t.message.draftOne}: ${flag.title}`}
+          >
+            {t.message.draftOne}
+          </Button>
+        ) : null}
+        <ListenButton sourceId={`flag-${flag.id}`} title={flag.title} blocks={flagSpeech(flag)} className="!px-2 first:-ml-2" />
+      </div>
     </article>
   );
 }

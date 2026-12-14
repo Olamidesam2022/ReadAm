@@ -21,7 +21,9 @@ export async function copyText(text: string): Promise<boolean> {
   textarea.style.top = '0';
   textarea.style.left = '0';
   textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
+  // Text outside an open modal dialog cannot be selected.
+  const parent = document.querySelector('dialog[open]') ?? document.body;
+  parent.appendChild(textarea);
   textarea.select();
   let ok = false;
   try {
@@ -29,7 +31,7 @@ export async function copyText(text: string): Promise<boolean> {
   } catch {
     ok = false;
   }
-  document.body.removeChild(textarea);
+  textarea.remove();
   active?.focus();
   return ok;
 }

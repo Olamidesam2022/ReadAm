@@ -2,16 +2,30 @@ import type { ZodType } from 'zod';
 import { ApiError, parseRetryAfter, toApiError, type ApiFailure } from './errors';
 import {
   AnalyzeResponseSchema,
+  CompareResponseSchema,
   ErrorBodySchema,
   ExplainResponseSchema,
+  MessageResponseSchema,
   type AnalyzeResponse,
+  type CompareResponse,
   type ExplainResponse,
+  type MessageResponse,
 } from './schemas';
-import type { AnalyzeRequest, ExplainRequest, RawResponse, Transport, UploadCallbacks } from './transport';
+import type {
+  AnalyzeRequest,
+  CompareRequest,
+  ExplainRequest,
+  MessageRequest,
+  RawResponse,
+  Transport,
+  UploadCallbacks,
+} from './transport';
 
 export interface Api {
   analyze(req: AnalyzeRequest, signal: AbortSignal, callbacks?: UploadCallbacks): Promise<AnalyzeResponse>;
   explain(req: ExplainRequest, signal: AbortSignal): Promise<ExplainResponse>;
+  message(req: MessageRequest, signal: AbortSignal): Promise<MessageResponse>;
+  compare(req: CompareRequest, signal: AbortSignal, callbacks?: UploadCallbacks): Promise<CompareResponse>;
 }
 
 export function mapErrorResponse(raw: RawResponse): ApiFailure {
@@ -25,6 +39,10 @@ export function mapErrorResponse(raw: RawResponse): ApiFailure {
     case 'FILE_TOO_LARGE':
       // The contract uses one code for both size and page count; the message tells them apart.
       return { kind: 'file', reason: /page/i.test(message) ? 'pages' : 'size' };
+    case 'TOO_MANY_FILES':
+      return { kind: 'compare_limit', reason: 'too_many_files' };
+    case 'TOTAL_SIZE_EXCEEDED':
+      return { kind: 'compare_limit', reason: 'total_size' };
     case 'UNREADABLE_IMAGE':
       return { kind: 'unreadable' };
     case 'WRONG_DOC_TYPE':
@@ -80,6 +98,20 @@ export function createApi(transport: Transport): Api {
       try {
         const raw = await transport.explain(req, signal);
         return interpret(raw, ExplainResponseSchema);
+      } catch (err) {
+        throw toApiError(err);
+      }
+    },
+    async message(req, signal) {
+      try {
+        return interpret(await transport.message(req, signal), MessageResponseSchema);
+      } catch (err) {
+        throw toApiError(err);
+      }
+    },
+    async compare(req, signal, callbacks = {}) {
+      try {
+        return interpret(await transport.compare(req, signal, callbacks), CompareResponseSchema);
       } catch (err) {
         throw toApiError(err);
       }

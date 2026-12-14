@@ -2,6 +2,7 @@ import type { ApiFailure } from '../api/errors';
 import type { AnalyzeResponse, DocType, ExplainResponse, Lang } from '../api/schemas';
 import type { FileErrorCode, PreparedFile } from '../lib/files';
 import { explanationOf } from '../lib/results';
+import type { RequestAction } from './useRequestRunner';
 
 /**
  * The whole upload → result flow as one reducer.
@@ -64,6 +65,13 @@ export const initialFlowState: FlowState = {
   focusTarget: null,
 };
 
+export type LangAction =
+  | { type: 'LANG_SWITCH_START'; lang: Lang }
+  | { type: 'LANG_SWITCH_DONE'; lang: Lang; explanation: ExplainResponse }
+  | { type: 'LANG_SWITCH_FAILED' }
+  | { type: 'LANG_SHOW_CACHED'; lang: Lang }
+  | { type: 'RESULT_EXPIRED'; now: number };
+
 export type FlowAction =
   | { type: 'SELECT_DOC_TYPE'; docType: DocType }
   | { type: 'FILE_PREPARING' }
@@ -71,20 +79,13 @@ export type FlowAction =
   | { type: 'FILE_REJECTED'; code: FileErrorCode }
   | { type: 'FILE_REMOVED' }
   | { type: 'SUBMIT'; now: number }
-  | { type: 'UPLOAD_PROGRESS'; token: number; percent: number }
-  | { type: 'UPLOAD_COMPLETE'; token: number; now: number }
-  | { type: 'ANALYZE_SUCCESS'; token: number; data: AnalyzeResponse }
-  | { type: 'ANALYZE_FAILED'; token: number; failure: ApiFailure; now: number }
+  | RequestAction<AnalyzeResponse>
   | { type: 'CANCEL' }
   | { type: 'RETRY'; now: number }
   | { type: 'RESET' }
   | { type: 'CHANGE_DOC_TYPE' }
   | { type: 'CHANGE_FILE' }
-  | { type: 'LANG_SWITCH_START'; lang: Lang }
-  | { type: 'LANG_SWITCH_DONE'; lang: Lang; explanation: ExplainResponse }
-  | { type: 'LANG_SWITCH_FAILED' }
-  | { type: 'LANG_SHOW_CACHED'; lang: Lang }
-  | { type: 'RESULT_EXPIRED'; now: number }
+  | LangAction
   | { type: 'FOCUS_HANDLED' };
 
 const IN_FLIGHT: ReadonlySet<Phase> = new Set(['uploading', 'processing']);
@@ -96,7 +97,7 @@ function settle(state: FlowState): FlowState {
   return { ...state, phase: ready ? 'ready' : 'idle' };
 }
 
-function failureToError(failure: ApiFailure, now: number): FlowError | null {
+export function failureToError(failure: ApiFailure, now: number): FlowError | null {
   const base = { retryAfterSec: null, at: now };
   switch (failure.kind) {
     case 'unreadable':
@@ -108,6 +109,8 @@ function failureToError(failure: ApiFailure, now: number): FlowError | null {
       return { kind: failure.kind, ...base };
     case 'rate_limited':
       return { kind: 'rate_limited', retryAfterSec: failure.retryAfterSec, at: now };
+    case 'compare_limit': // only /api/compare sends these
+      return { kind: 'server', ...base };
     case 'file':
     case 'aborted':
       return null;
