@@ -1,0 +1,12 @@
+node_modules
+dist
+coverage
+tests
+fixtures
+scripts
+.env
+.env.*
+!.env.example
+*.log
+prd.md
+postman_collection.json

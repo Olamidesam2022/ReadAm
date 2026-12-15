@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "WRONG_DOC_TYPE",
+    "message": "This one no resemble the kind document wey you choose.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}

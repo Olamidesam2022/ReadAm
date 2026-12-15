@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "BAD_FILE_TYPE",
+    "message": "We no fit read this kind file. Use JPG, PNG or PDF.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}
