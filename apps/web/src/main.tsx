@@ -6,9 +6,12 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { ToastProvider } from './components/Toast';
+import { wakeServer } from './lib/serverWake';
 import { watchInstall } from './pwa/install';
 
 watchInstall();
+// Start waking the API while the reader is still choosing a file.
+wakeServer();
 
 // There is no service worker in dev. Remove one left behind by a production build on the same address.
 if (import.meta.env.DEV) {

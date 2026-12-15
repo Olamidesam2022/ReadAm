@@ -1,17 +1,18 @@
 import { AlertTriangle, ChevronDown, FileUp, RotateCcw } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import type { CompareDocument, Flag, Severity } from '../api/schemas';
+import { compareDocFields, type CompareDocument, type Flag, type Severity } from '../api/schemas';
 import { Button } from '../components/Button';
 import { Checklist, checklistSpeech } from '../components/Checklist';
 import { ComparisonCard, comparisonSpeech } from '../components/ComparisonCard';
-import { FlagCard } from '../components/FlagCard';
+import { FlagList } from '../components/FlagList';
 import { MessagePanel } from '../components/MessagePanel';
 import { Notice } from '../components/Notice';
 import { RiskBanner, riskSpeech } from '../components/RiskBanner';
 import { FlagCardSkeleton, SkeletonText } from '../components/Skeleton';
-import { SummaryCard, summarySpeech } from '../components/SummaryCard';
+import { summarySpeech, WhatWeReadCard } from '../components/SummaryCard';
 import { Tabs } from '../components/Tabs';
+import { placeOf } from '../lib/fields';
 import { useI18n } from '../lib/i18n';
 import { flagTranslations, sortFlags, translateFlag } from '../lib/results';
 import { describeCompareRisk } from '../lib/risk';
@@ -41,7 +42,8 @@ function DocumentPanel({
   onReplace: () => void;
 }) {
   const { t } = useI18n();
-  if (doc.error || !doc.fields) {
+  const typed = compareDocFields(doc);
+  if (doc.error || !typed) {
     return (
       <div className="card space-y-4 p-4 sm:p-5">
         <Notice tone="error">{slotErrorText(doc.error ? documentError(doc.error) : 'failed', t)}</Notice>
@@ -51,20 +53,11 @@ function DocumentPanel({
       </div>
     );
   }
-  const flags = sortFlags(doc.flags);
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-      <SummaryCard docType={doc.docType} fields={doc.fields} title={t.compare.docDetails} switching={switching} />
-      <section aria-label={t.flagsTitle}>
-        {flags.length === 0 ? (
-          <div className="card p-4 text-muted">{t.noFlags}</div>
-        ) : (
-          <ul className="space-y-3">
-            {flags.map((flag) => (
-              <li key={flag.id}>{switching ? <FlagCardSkeleton /> : <FlagCard flag={flag} onDraft={() => onDraft(flag)} />}</li>
-            ))}
-          </ul>
-        )}
+      <WhatWeReadCard typed={typed} title={t.compare.docDetails} switching={switching} />
+      <section aria-label={t.flagsTitle} className="min-w-0 [&>ul]:mt-0 [&>div:first-child]:mt-0">
+        <FlagList flags={doc.flags} switching={switching} onDraft={onDraft} />
       </section>
     </div>
   );
@@ -109,7 +102,7 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
   const matches = view.comparisons.filter((item) => item.status === 'match');
   const failed = documents.filter((doc) => doc.error || !doc.fields);
   const open = [...mismatches, ...unverifiable];
-  const place = documents.find((doc) => doc.fields?.property.value)?.fields?.property.value ?? null;
+  const place = documents.map((doc) => placeOf(compareDocFields(doc))).find((value) => value !== null) ?? null;
   const risk = useMemo(() => describeCompareRisk(documents, view.comparisons, t), [documents, view.comparisons, t]);
 
   /** Mismatches come first on the page, then each document's own flags, which may be behind another tab. */

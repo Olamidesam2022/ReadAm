@@ -1,8 +1,4 @@
-import { devFlags } from './devFlags';
-
 export async function copyText(text: string): Promise<boolean> {
-  if (devFlags.scenario === 'COPY_FAIL') return false;
-
   if (typeof navigator !== 'undefined' && navigator.clipboard && window.isSecureContext) {
     try {
       await navigator.clipboard.writeText(text);

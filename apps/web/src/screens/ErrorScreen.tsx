@@ -36,6 +36,11 @@ function useRetryCountdown(error: FlowError): number {
   return deadline ? Math.max(0, (deadline - now) / 1000) : 0;
 }
 
+/** "3:45 PM", in the reader's own clock format. */
+function clockTime(at: number): string {
+  return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
 export function ErrorScreen(props: ErrorScreenProps) {
   const { error, docType, online, onRetry, onCancel, onChangeDocType, onChangeFile, onRetakeFile, onStartOver } = props;
   const { t } = useI18n();
@@ -92,11 +97,14 @@ export function ErrorScreen(props: ErrorScreenProps) {
       title = t.errors.rateLimited.title;
       body = t.errors.rateLimited.body;
       const waiting = waitSeconds > 0;
-      extra = waiting ? (
-        <p className="mt-3 text-sm font-medium text-muted" aria-live="polite">
-          {t.errors.rateLimited.wait(formatCountdown(waitSeconds))}
-        </p>
-      ) : null;
+      const retryAt = error.retryAfterSec ? clockTime(error.at + error.retryAfterSec * 1000) : null;
+      extra = (
+        <div className="mt-3 space-y-1 text-sm font-medium text-muted">
+          <p className="font-semibold text-ink">{retryAt ? t.errorDetail.retryAt(retryAt) : t.errorDetail.retryLater}</p>
+          {waiting ? <p aria-live="polite">{t.errors.rateLimited.wait(formatCountdown(waitSeconds))}</p> : null}
+          {error.limit ? <p>{t.errorDetail.limit(error.limit)}</p> : null}
+        </div>
+      );
       actions = (
         <Button onClick={onRetry} disabled={waiting || !online} icon={<RefreshCw aria-hidden="true" className="size-5" />}>
           {t.errors.rateLimited.action}
@@ -108,6 +116,12 @@ export function ErrorScreen(props: ErrorScreenProps) {
       Icon = ServerCrash;
       title = t.errors.server.title;
       body = t.errors.server.body;
+      extra = error.requestId ? (
+        <div className="mx-auto mt-4 max-w-md rounded bg-sand px-4 py-3 text-sm">
+          <p className="break-all font-semibold tabular-nums text-ink">{t.errorDetail.reference(error.requestId)}</p>
+          <p className="mt-1 text-muted">{t.errorDetail.referenceHelp}</p>
+        </div>
+      ) : null;
       actions = (
         <Button onClick={onRetry} disabled={!online} icon={<RefreshCw aria-hidden="true" className="size-5" />}>
           {t.errors.server.action}

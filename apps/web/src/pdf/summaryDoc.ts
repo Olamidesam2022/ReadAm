@@ -1,8 +1,8 @@
 import type { AnalyzeResponse } from '../api/schemas';
-import { fieldLabel, signaturesText } from '../lib/copySummary';
+import { detailLines } from '../lib/copySummary';
 import type { Strings } from '../lib/i18n';
 import { formatDay, localToday, toIso, viewKeyDates, type CalendarDay } from '../lib/keyDates';
-import { sortFlags, summaryFieldKeys } from '../lib/results';
+import { sortFlags } from '../lib/results';
 import { describeRisk } from '../lib/risk';
 
 export const NOTES_MAX = 500;
@@ -45,13 +45,7 @@ export function buildSummaryDoc(view: AnalyzeResponse, t: Strings, extra: { note
     summary: { heading: t.summaryTitle, text: view.summary },
     details: {
       heading: t.pdf.details,
-      rows: [
-        ...summaryFieldKeys(view.docType).map((key) => ({
-          label: fieldLabel(key, view.docType, t),
-          value: view.fields[key].value ?? t.quoteMissing,
-        })),
-        { label: t.fieldLabels.signatures, value: signaturesText(view, t) },
-      ],
+      rows: detailLines(view, t),
     },
     flags: {
       heading: t.flagsTitle,
@@ -61,7 +55,7 @@ export function buildSummaryDoc(view: AnalyzeResponse, t: Strings, extra: { note
         title: flag.title,
         explanation: flag.explanation,
         quoteLabel: t.quoteLabel,
-        quote: flag.missing || flag.quote === null ? t.quoteMissing : `“${flag.quote}”`,
+        quote: flag.quote === null ? t.quoteMissing : `“${flag.quote}”`,
       })),
     },
     dates: keyDates

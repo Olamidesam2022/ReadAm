@@ -3,14 +3,10 @@ import { createApi, type Api } from './client';
 
 let apiPromise: Promise<Api> | null = null;
 
+/** The real API at VITE_API_BASE_URL, or the same origin when that is empty. */
 export function getApi(): Promise<Api> {
   if (!apiPromise) {
-    apiPromise = (
-      // Compared literally so the bundler can drop the unused branch at build time.
-      import.meta.env.VITE_USE_MOCK !== 'false'
-        ? import('./mock/mockTransport').then((m) => m.createMockTransport())
-        : import('./xhrTransport').then((m) => m.createXhrTransport(env.apiBaseUrl))
-    ).then(createApi);
+    apiPromise = import('./xhrTransport').then((m) => createApi(m.createXhrTransport(env.apiBaseUrl)));
     apiPromise.catch(() => {
       apiPromise = null;
     });

@@ -15,7 +15,6 @@ interface RiskText {
 const { stop: STOP, caution: CAUTION, unreadable: UNREADABLE } = RISK_RULES;
 const SEVERITY_WORD: Record<Severity, string> = { high: 'High', medium: 'Medium', low: 'Low' };
 
-/** Copy for the risk level, messages, the lawyer summary, key dates, read aloud, the registry guide, comparisons and installing. */
 export const featuresEn = {
   // Wording rules: never say a document is legal, illegal, valid, invalid or fraudulent, and never
   // that it is safe to sign. "No major red flags" always comes with the reminder to verify.
@@ -267,7 +266,8 @@ export const featuresEn = {
       total_size: 'Your documents are over 25 MB in total. Remove one or use smaller files.',
       type: 'One of these files is not supported. Use JPG, PNG or PDF.',
       size: 'One of these files is over 10 MB. Choose a smaller file.',
-      pages: 'One of these PDFs has more than 10 pages. Upload only the pages that matter.',
+      pages: 'One of these PDFs has more than 4 pages. Upload only the pages that matter.',
+      corrupt: 'We could not read one of these files. It may be damaged or in a format we do not support. Replace it and try again.',
     } as Record<CompareFormError, string>,
 
     processingTitle: 'Reading your documents',
@@ -549,7 +549,8 @@ export const featuresPcm: FeatureStrings = {
       total_size: 'Your documents together pass 25 MB. Remove one or use smaller files.',
       type: 'We no dey accept one of dis files. Use JPG, PNG or PDF.',
       size: 'One of dis files pass 10 MB. Choose smaller file.',
-      pages: 'One of dis PDFs get pass 10 pages. Upload only di pages wey matter.',
+      pages: 'One of dis PDFs get pass 4 pages. Upload only di pages wey matter.',
+      corrupt: 'We no fit read one of dis files. E fit don spoil, or na format wey we no dey accept. Change am and try again.',
     },
 
     processingTitle: 'We dey read your documents',

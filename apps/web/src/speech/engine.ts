@@ -1,10 +1,7 @@
-import { devFlags } from '../lib/devFlags';
-
 const normalise = (lang: string) => lang.toLowerCase().replace('_', '-');
 
 /** Nigerian English first, then British, then any English voice. */
 export function pickVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
-  if (devFlags.scenario === 'SPEECH_NO_VOICE') return null;
   const byLang = (prefix: string) => voices.find((voice) => normalise(voice.lang).startsWith(prefix));
   return byLang('en-ng') ?? byLang('en-gb') ?? byLang('en') ?? null;
 }
@@ -49,11 +46,6 @@ export function speak(text: string, voice: SpeechSynthesisVoice | null, rate: nu
     keepAlive.clear();
     callback?.();
   };
-
-  if (devFlags.scenario === 'SPEECH_ERROR') {
-    watchdog = window.setTimeout(() => settle(handlers.onError), 300);
-    return () => settle();
-  }
 
   const utterance = new SpeechSynthesisUtterance(text);
   if (voice) utterance.voice = voice;

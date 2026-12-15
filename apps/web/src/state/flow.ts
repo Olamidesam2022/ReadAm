@@ -5,15 +5,8 @@ import { explanationOf } from '../lib/results';
 import type { RequestAction } from './useRequestRunner';
 
 /**
- * The whole upload → result flow as one reducer.
- *
- *   idle ──(type + valid file)──▶ ready ──Analyse──▶ uploading ──▶ processing ──▶ success
- *                                   ▲                    │               │  │
- *                                   └──── Cancel ────────┴───────────────┘  └──▶ error ──Retry──▶ processing
- *   success ──Analyse another──▶ idle
- *
- * The reducer is the double-submit guard: SUBMIT only works from `ready`,
- * and responses carrying a stale request token are ignored.
+ * The upload-to-result flow as one reducer: idle, ready, uploading, processing, success or error.
+ * SUBMIT only works from `ready`, and responses carrying a stale token are ignored.
  */
 
 export type Phase = 'idle' | 'ready' | 'uploading' | 'processing' | 'success' | 'error';
@@ -24,6 +17,10 @@ export interface FlowError {
   kind: FlowErrorKind;
   retryAfterSec: number | null;
   at: number;
+  /** "server": the id of the failed request, shown as a reference. */
+  requestId?: string | null;
+  /** "rate_limited": how many checks are allowed per hour, when the server says. */
+  limit?: number | null;
 }
 
 export interface ResultState {
@@ -38,7 +35,10 @@ export type FocusTarget = 'docType' | 'dropzone' | 'analyse' | 'headline' | null
 export interface FlowState {
   phase: Phase;
   docType: DocType | null;
+  /** What is uploaded: one file, or several page photos put together as one PDF. */
   file: PreparedFile | null;
+  /** The page photos behind `file` when there is more than one; otherwise just `file`. */
+  pages: PreparedFile[];
   preparingFile: boolean;
   fileError: FileErrorCode | null;
   docTypeError: boolean;
@@ -54,6 +54,7 @@ export const initialFlowState: FlowState = {
   phase: 'idle',
   docType: null,
   file: null,
+  pages: [],
   preparingFile: false,
   fileError: null,
   docTypeError: false,
@@ -77,6 +78,10 @@ export type FlowAction =
   | { type: 'FILE_PREPARING' }
   | { type: 'FILE_ACCEPTED'; file: PreparedFile }
   | { type: 'FILE_REJECTED'; code: FileErrorCode }
+  /** Several page photos, now one PDF. */
+  | { type: 'PAGES_COMBINED'; pages: PreparedFile[]; file: PreparedFile }
+  /** An extra page could not be added. The pages already there stay. */
+  | { type: 'PAGE_REJECTED'; code: FileErrorCode }
   | { type: 'FILE_REMOVED' }
   | { type: 'SUBMIT'; now: number }
   | RequestAction<AnalyzeResponse>
@@ -103,12 +108,13 @@ export function failureToError(failure: ApiFailure, now: number): FlowError | nu
     case 'unreadable':
     case 'wrong_doc':
     case 'expired':
-    case 'server':
     case 'network':
     case 'timeout':
       return { kind: failure.kind, ...base };
+    case 'server':
+      return { kind: 'server', ...base, requestId: failure.requestId ?? null };
     case 'rate_limited':
-      return { kind: 'rate_limited', retryAfterSec: failure.retryAfterSec, at: now };
+      return { kind: 'rate_limited', retryAfterSec: failure.retryAfterSec, at: now, limit: failure.limit ?? null };
     case 'compare_limit': // only /api/compare sends these
       return { kind: 'server', ...base };
     case 'file':
@@ -129,7 +135,15 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 
     case 'FILE_ACCEPTED':
       if (!EDITABLE.has(state.phase)) return state;
-      return settle({ ...state, file: action.file, preparingFile: false, fileError: null });
+      return settle({ ...state, file: action.file, pages: [action.file], preparingFile: false, fileError: null });
+
+    case 'PAGES_COMBINED':
+      if (!EDITABLE.has(state.phase)) return state;
+      return settle({ ...state, file: action.file, pages: action.pages, preparingFile: false, fileError: null });
+
+    case 'PAGE_REJECTED':
+      if (!EDITABLE.has(state.phase)) return state;
+      return settle({ ...state, preparingFile: false, fileError: action.code });
 
     case 'FILE_REJECTED':
       if (!EDITABLE.has(state.phase)) return state;
@@ -137,13 +151,14 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
       return settle({
         ...state,
         file: action.code === 'camera' ? state.file : null,
+        pages: action.code === 'camera' ? state.pages : [],
         preparingFile: false,
         fileError: action.code,
       });
 
     case 'FILE_REMOVED':
       if (!EDITABLE.has(state.phase)) return state;
-      return settle({ ...state, file: null, fileError: null, focusTarget: 'dropzone' });
+      return settle({ ...state, file: null, pages: [], fileError: null, focusTarget: 'dropzone' });
 
     case 'SUBMIT': {
       if (state.phase !== 'ready') {
@@ -199,6 +214,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
           ...state,
           phase: 'idle',
           file: null,
+          pages: [],
           fileError: failure.reason,
           uploadProgress: 0,
           processingStartedAt: null,
@@ -251,7 +267,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 
     case 'CHANGE_FILE':
       if (state.phase !== 'error') return state;
-      return settle({ ...state, phase: 'idle', file: null, error: null, focusTarget: 'dropzone' });
+      return settle({ ...state, phase: 'idle', file: null, pages: [], error: null, focusTarget: 'dropzone' });
 
     case 'LANG_SWITCH_START':
       if (state.phase !== 'success' || !state.result) return state;
@@ -283,6 +299,7 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
         phase: 'error',
         result: null,
         file: null,
+        pages: [],
         error: { kind: 'expired', retryAfterSec: null, at: action.now },
       };
 

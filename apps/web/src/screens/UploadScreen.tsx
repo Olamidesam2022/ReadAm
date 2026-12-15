@@ -11,12 +11,13 @@ interface UploadScreenProps {
   state: FlowState;
   dispatch: Dispatch<FlowAction>;
   online: boolean;
-  onFile: (file: File) => void;
+  onFiles: (files: File[], append: boolean) => void;
+  onRemovePage: (pageId: string) => void;
   onCancel: () => void;
   modeSwitch: ReactNode;
 }
 
-export function UploadScreen({ state, dispatch, online, onFile, onCancel, modeSwitch }: UploadScreenProps) {
+export function UploadScreen({ state, dispatch, online, onFiles, onRemovePage, onCancel, modeSwitch }: UploadScreenProps) {
   const { t } = useI18n();
   const headingRef = useRef<HTMLHeadingElement>(null);
   const docTypeRef = useRef<HTMLInputElement>(null);
@@ -84,7 +85,10 @@ export function UploadScreen({ state, dispatch, online, onFile, onCancel, modeSw
             uploading={uploading}
             uploadProgress={state.uploadProgress}
             disabled={uploading}
-            onFile={onFile}
+            onFile={(file) => onFiles([file], false)}
+            onFiles={onFiles}
+            pages={state.pages}
+            onRemovePage={onRemovePage}
             onRemove={() => dispatch({ type: 'FILE_REMOVED' })}
             onCameraDenied={() => dispatch({ type: 'FILE_REJECTED', code: 'camera' })}
             onCancelUpload={onCancel}

@@ -5,7 +5,6 @@ export type StageStatus = 'done' | 'active' | 'pending';
 
 interface Stage {
   label: string;
-  /** Smaller text under the label, such as a file name. */
   detail?: string;
   status: StageStatus;
   statusText: string;

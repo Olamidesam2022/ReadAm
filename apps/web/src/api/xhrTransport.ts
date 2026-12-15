@@ -1,4 +1,5 @@
 import { AbortedError, NetworkError } from './errors';
+import { markServerAwake } from '../lib/serverWake';
 import type { RawResponse, Transport } from './transport';
 
 function parseJson(text: string): unknown {
@@ -58,13 +59,18 @@ function send(opts: XhrOptions): Promise<RawResponse> {
     }
 
     xhr.onload = () =>
-      settle(() =>
+      settle(() => {
+        // Any answer at all means the server is up (Render's free tier sleeps).
+        markServerAwake();
         resolve({
           status: xhr.status,
           body: parseJson(xhr.responseText),
+          // The API lists these in Access-Control-Expose-Headers, so a cross-site page can read them.
           retryAfter: xhr.getResponseHeader('Retry-After'),
-        }),
-      );
+          rateLimit: xhr.getResponseHeader('RateLimit'),
+          requestId: xhr.getResponseHeader('X-Request-Id'),
+        });
+      });
     xhr.onerror = () => settle(() => reject(new NetworkError()));
     xhr.ontimeout = () => settle(() => reject(new NetworkError('Request timed out')));
     xhr.onabort = () => settle(() => reject(new AbortedError()));

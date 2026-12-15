@@ -2,11 +2,7 @@ const BASE = import.meta.env.BASE_URL;
 const CHECK_EVERY_MS = 60 * 60 * 1000;
 const RELOAD_ANYWAY_MS = 4000;
 
-/**
- * Registers the service worker and calls `onReady` when a new version has been
- * downloaded and is waiting. Nothing changes until `apply` is called: it switches
- * to the new version and reloads the page. Loaded only in production builds.
- */
+/** Registers the service worker. `onReady` fires when an update waits; `apply` switches and reloads. */
 export function watchServiceWorker(onReady: (apply: () => void) => void): void {
   const container = navigator.serviceWorker;
   let applying = false;

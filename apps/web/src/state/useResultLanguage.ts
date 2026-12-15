@@ -14,10 +14,7 @@ interface TranslatableResult {
   switchingTo: Lang | null;
 }
 
-/**
- * Switches a finished result to the other language. The screen language only
- * changes once the translated text is there, so the page never mixes the two.
- */
+/** Switches a result to the other language once the translation is there, so the page never mixes them. */
 export function useResultLanguage(
   result: TranslatableResult | null,
   dispatch: Dispatch<LangAction>,

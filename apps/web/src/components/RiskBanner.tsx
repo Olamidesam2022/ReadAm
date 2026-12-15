@@ -31,11 +31,7 @@ export function riskSpeech({ title, reason, next }: RiskView): SpeechBlock[] {
   ];
 }
 
-/**
- * Says the level once, when the results open. Screen readers only read a status
- * when its text changes after it is on the page, so the text arrives a moment
- * later. It is then removed, so nothing repeats it, not even a language change.
- */
+/** Announces the level once: added just after mount so screen readers read it, then removed. */
 function AnnounceOnce({ text }: { text: string }) {
   const [first] = useState(text);
   const [said, setSaid] = useState('');

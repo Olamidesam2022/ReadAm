@@ -3,21 +3,22 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { Flag, Severity } from '../api/schemas';
 import { Button } from '../components/Button';
 import { Checklist, checklistSpeech } from '../components/Checklist';
-import { FlagCard, flagSpeech } from '../components/FlagCard';
+import { flagSpeech } from '../components/FlagCard';
+import { FlagList, type FlagListHandle } from '../components/FlagList';
 import { KeyDatesCard } from '../components/KeyDatesCard';
 import { LawyerSummaryDialog } from '../components/LawyerSummaryDialog';
 import { MessagePanel } from '../components/MessagePanel';
 import { Notice } from '../components/Notice';
+import { QualityNotice } from '../components/QualityNotice';
 import { RiskBanner, riskSpeech } from '../components/RiskBanner';
-import { FlagCardSkeleton } from '../components/Skeleton';
-import { SummaryCard, summarySpeech } from '../components/SummaryCard';
+import { SummaryCard, summarySpeech, WhatWeReadCard } from '../components/SummaryCard';
 import { useToast } from '../components/Toast';
 import { copyText } from '../lib/clipboard';
 import { buildSummaryText } from '../lib/copySummary';
+import { placeOf } from '../lib/fields';
 import { useI18n } from '../lib/i18n';
 import { applyExplanation, sortFlags } from '../lib/results';
 import { describeRisk } from '../lib/risk';
-import { flagCardId, jumpToCard } from '../lib/scroll';
 import { ListenButton } from '../speech/ListenButton';
 import { SpeechPlayer } from '../speech/SpeechPlayerLazy';
 import { SpeechProvider } from '../speech/SpeechProvider';
@@ -26,12 +27,15 @@ import type { ResultState } from '../state/flow';
 interface ResultsScreenProps {
   result: ResultState;
   onAnalyseAnother: () => void;
+  /** A clearer photo or file, chosen from the "Photo hard to read" notice. */
+  onRetake: (files: File[]) => void;
 }
 
-export function ResultsScreen({ result, onAnalyseAnother }: ResultsScreenProps) {
+export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScreenProps) {
   const { t } = useI18n();
   const toast = useToast();
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const flagListRef = useRef<FlagListHandle>(null);
   const flagsHeadingId = useId();
   const switching = result.switchingTo !== null;
   const [draftFlags, setDraftFlags] = useState<readonly Flag[] | null>(null);
@@ -40,6 +44,7 @@ export function ResultsScreen({ result, onAnalyseAnother }: ResultsScreenProps) 
   const view = useMemo(() => applyExplanation(result.base, result.explanations[result.lang]), [result]);
   const flags = useMemo(() => sortFlags(view.flags), [view.flags]);
   const highFlags = useMemo(() => flags.filter((flag) => flag.severity === 'high'), [flags]);
+  const toCheck = flags.length - highFlags.length;
   const risk = useMemo(() => describeRisk(view, t), [view, t]);
 
   useEffect(() => {
@@ -54,7 +59,7 @@ export function ResultsScreen({ result, onAnalyseAnother }: ResultsScreenProps) 
 
   const onJump = (severity: Severity) => {
     const first = flags.find((flag) => flag.severity === severity);
-    if (first) jumpToCard(flagCardId(first.id));
+    if (first) flagListRef.current?.jumpTo(first.id);
   };
 
   return (
@@ -80,30 +85,27 @@ export function ResultsScreen({ result, onAnalyseAnother }: ResultsScreenProps) 
           </p>
         ) : null}
 
-        <div className="mt-4">
+        <div className="mt-4 space-y-4">
+          {view.readQuality !== 'good' ? <QualityNotice onRetake={onRetake} /> : null}
+          <SummaryCard summary={view.summary} title={t.summaryTitle} switching={switching} />
           <RiskBanner risk={risk} switching={switching} onJump={onJump} />
         </div>
 
-        <div className="mt-6 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
-          <SummaryCard
-            docType={view.docType}
-            fields={view.fields}
-            summary={view.summary}
-            title={t.summaryTitle}
-            switching={switching}
-            className="lg:sticky lg:top-6"
-          />
-
-          <div className="space-y-10">
-            {view.keyDates ? <KeyDatesCard items={view.keyDates} switching={switching} /> : null}
-
-            <section aria-labelledby={flagsHeadingId} aria-busy={switching || undefined}>
+        {/* Phones read top to bottom: flags, what we read, dates, checklist. Wide screens put "What we read" beside them. */}
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]">
+          <section
+            aria-labelledby={flagsHeadingId}
+            aria-busy={switching || undefined}
+            className="min-w-0 lg:col-start-2 lg:row-start-1"
+          >
+            <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 id={flagsHeadingId} className="text-xl font-semibold">
                   {t.flagsTitle}
                 </h2>
                 <p className="text-sm font-medium text-muted">{t.flagsCount(flags.length)}</p>
               </div>
+              <p className="mt-1 font-semibold">{t.flagList.tally(highFlags.length, toCheck)}</p>
               {highFlags.length > 0 ? (
                 <Button
                   variant="secondary"
@@ -119,18 +121,18 @@ export function ResultsScreen({ result, onAnalyseAnother }: ResultsScreenProps) 
                   {t.goodDocNote}
                 </Notice>
               ) : null}
-              {flags.length === 0 ? (
-                <div className="card mt-3 p-4 text-muted">{t.noFlags}</div>
-              ) : (
-                <ul className="mt-3 space-y-3">
-                  {flags.map((flag) => (
-                    <li key={flag.id}>{switching ? <FlagCardSkeleton /> : <FlagCard flag={flag} onDraft={() => setDraftFlags([flag])} />}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
+              <FlagList ref={flagListRef} flags={flags} switching={switching} onDraft={(flag) => setDraftFlags([flag])} />
+            </div>
+          </section>
 
-            <Checklist items={view.checklist} location={view.fields.property.value} />
+          <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+            <WhatWeReadCard typed={view} switching={switching} className="lg:sticky lg:top-6" />
+          </div>
+
+          <div className="min-w-0 space-y-10 lg:col-start-2 lg:row-start-2">
+            {/* The API leaves keyDates out when it did not look for dates; an empty list means it looked and found none. */}
+            {view.keyDates ? <KeyDatesCard items={view.keyDates} switching={switching} /> : null}
+            <Checklist items={view.checklist} location={placeOf(view)} />
           </div>
         </div>
 

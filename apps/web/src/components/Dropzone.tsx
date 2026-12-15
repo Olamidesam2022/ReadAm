@@ -1,7 +1,7 @@
-import { AlertCircle, Camera, FileUp, Loader2, Upload, X } from 'lucide-react';
+import { AlertCircle, Camera, FileUp, ImagePlus, Loader2, Upload, X } from 'lucide-react';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type DragEvent } from 'react';
-import { devFlags } from '../lib/devFlags';
-import { ACCEPT_ATTR, type FileErrorCode, type PreparedFile } from '../lib/files';
+import { ACCEPT_ATTR, canBePage, type FileErrorCode, type PreparedFile } from '../lib/files';
+import { MAX_PAGES } from '../lib/limits';
 import { cn } from '../lib/cn';
 import { formatBytes } from '../lib/format';
 import { useI18n } from '../lib/i18n';
@@ -9,6 +9,7 @@ import type { SlotError } from '../state/compareFlow';
 import { Button } from './Button';
 import { FileThumb } from './FileThumb';
 import { ProgressBar } from './ProgressBar';
+import { WaitNotice } from './WaitNotice';
 
 export const FILE_ERROR_ID = 'file-error';
 
@@ -64,6 +65,12 @@ interface DropzoneProps {
   formats?: string;
   /** Replaces the standard message for `error`. */
   errorText?: string;
+  /** Explain a slow upload under the progress bar. Off where the screen explains it once for every file. */
+  showWaitNotice?: boolean;
+  /** Page photos sent as one PDF. When set, `onFiles` is used instead of `onFile`. */
+  pages?: PreparedFile[];
+  onFiles?: (files: File[], append: boolean) => void;
+  onRemovePage?: (id: string) => void;
 }
 
 export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropzone(
@@ -83,6 +90,10 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
     groupLabelId,
     formats,
     errorText,
+    showWaitNotice = true,
+    pages = [],
+    onFiles,
+    onRemovePage,
   },
   ref,
 ) {
@@ -95,23 +106,31 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const removeButtonRef = useRef<HTMLButtonElement>(null);
   const [dragDepth, setDragDepth] = useState(0);
+  /** Set just before a picker opens to add a page, so its answer is added rather than replacing. */
+  const appendRef = useRef(false);
+  const multiPage = onFiles !== undefined;
+  const canAddPage = multiPage && pages.length > 0 && pages.length < MAX_PAGES && pages.every(canBePage);
   const cameraPermission = useCameraPermission();
   const dragOver = dragDepth > 0 && !disabled;
 
-  const openFilePicker = () => fileInputRef.current?.click();
+  const openFilePicker = (append = false) => {
+    appendRef.current = append;
+    fileInputRef.current?.click();
+  };
 
-  const openCamera = () => {
-    if (devFlags.scenario === 'CAMERA_DENIED' || cameraPermission === 'denied') {
+  const openCamera = (append = false) => {
+    if (cameraPermission === 'denied') {
       onCameraDenied();
-      openFilePicker();
+      openFilePicker(append);
       return;
     }
+    appendRef.current = append;
     cameraInputRef.current?.click();
   };
 
   useImperativeHandle(ref, () => ({
     focus: () => (removeButtonRef.current ?? uploadButtonRef.current)?.focus(),
-    openCamera,
+    openCamera: () => openCamera(false),
   }));
 
   useEffect(() => {
@@ -126,9 +145,11 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
     };
   }, []);
 
-  const takeFirst = (list: FileList | null) => {
-    const first = list?.[0];
-    if (first) onFile(first);
+  const take = (list: FileList | null, append = false) => {
+    const files = Array.from(list ?? []);
+    if (files.length === 0) return;
+    if (onFiles) onFiles(files, append);
+    else if (files[0]) onFile(files[0]);
   };
 
   const onDragEnter = (event: DragEvent<HTMLDivElement>) => {
@@ -148,7 +169,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
   const onDrop = (event: DragEvent<HTMLDivElement>) => {
     event.preventDefault();
     setDragDepth(0);
-    if (!disabled) takeFirst(event.dataTransfer.files);
+    if (!disabled) take(event.dataTransfer.files, canAddPage);
   };
 
   const describedBy = [error ? errorId : null, formatsId].filter(Boolean).join(' ');
@@ -169,6 +190,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
         <div className="mt-3">
           <ProgressBar value={uploadProgress} label={t.uploading} />
         </div>
+        {showWaitNotice ? <WaitNotice uploading className="mt-3" /> : null}
         {onCancelUpload ? (
           <div className="mt-2 flex justify-end">
             <Button variant="ghost" onClick={onCancelUpload}>
@@ -182,8 +204,34 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
     body = (
       <p className="flex items-center gap-3 py-4 text-muted" role="status">
         <Loader2 aria-hidden="true" className="size-5 text-primary motion-safe:animate-spin" />
-        {t.preparingFile}
+        {pages.length > 0 && multiPage ? t.pages.combining : t.preparingFile}
       </p>
+    );
+  } else if (file && multiPage && pages.length > 1) {
+    body = (
+      <div className="w-full">
+        <p className="font-medium">
+          {t.pages.count(pages.length)} · {formatBytes(file.blob.size, t)}
+        </p>
+        <ol className="mt-3 grid gap-3 sm:grid-cols-2">
+          {pages.map((page, index) => (
+            <li key={page.id} className="flex items-center gap-3">
+              <FileThumb file={page} size="lg" />
+              <span className="min-w-0 flex-1 font-medium">{t.pages.pageLabel(index + 1)}</span>
+              <button
+                ref={index === 0 ? removeButtonRef : undefined}
+                type="button"
+                onClick={() => onRemovePage?.(page.id)}
+                disabled={disabled}
+                aria-label={t.pages.removePage(index + 1)}
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface hover:bg-sand active:bg-line disabled:cursor-not-allowed disabled:opacity-60 focus-ring"
+              >
+                <X aria-hidden="true" className="size-5" />
+              </button>
+            </li>
+          ))}
+        </ol>
+      </div>
     );
   } else if (file) {
     const compressed = file.blob.size < file.originalSize;
@@ -229,7 +277,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
           <Button
             variant="primary"
             icon={<Camera aria-hidden="true" className="size-5" />}
-            onClick={openCamera}
+            onClick={() => openCamera(false)}
             disabled={disabled}
             aria-describedby={describedBy}
           >
@@ -239,7 +287,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
             ref={uploadButtonRef}
             variant="secondary"
             icon={<FileUp aria-hidden="true" className="size-5" />}
-            onClick={openFilePicker}
+            onClick={() => openFilePicker(false)}
             disabled={disabled}
             aria-describedby={describedBy}
           >
@@ -277,8 +325,20 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
       >
         {body}
       </div>
+      {canAddPage && !uploading && !preparing ? (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <span className="text-sm font-medium">{t.pages.addPage}:</span>
+          <Button variant="secondary" icon={<Camera aria-hidden="true" className="size-5" />} onClick={() => openCamera(true)} disabled={disabled}>
+            {t.takePhoto}
+          </Button>
+          <Button variant="secondary" icon={<ImagePlus aria-hidden="true" className="size-5" />} onClick={() => openFilePicker(true)} disabled={disabled}>
+            {t.uploadFile}
+          </Button>
+        </div>
+      ) : null}
       <p id={formatsId} className="mt-2 text-sm text-muted">
         {formats ?? t.fileFormats}
+        {multiPage ? <span className="block">{t.pages.hint}</span> : null}
       </p>
       {error ? (
         <p id={errorId} role="alert" className="mt-2 flex items-start gap-2 text-sm font-medium text-high-fg">
@@ -292,10 +352,12 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
         type="file"
         accept={ACCEPT_ATTR}
         aria-label={t.uploadFile}
+        multiple={multiPage}
         className="hidden"
         tabIndex={-1}
         onChange={(event) => {
-          takeFirst(event.target.files);
+          take(event.target.files, appendRef.current);
+          appendRef.current = false;
           event.target.value = ''; // allow picking the same file again
         }}
       />
@@ -308,7 +370,8 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
         className="hidden"
         tabIndex={-1}
         onChange={(event) => {
-          takeFirst(event.target.files);
+          take(event.target.files, appendRef.current);
+          appendRef.current = false;
           event.target.value = '';
         }}
       />

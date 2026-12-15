@@ -3,7 +3,12 @@ import type { DocType, Lang, MessageChannel, MessageRecipient, MessageTone } fro
 export interface RawResponse {
   status: number;
   body: unknown;
+  /** Retry-After: seconds or an HTTP date. Sent with 429. */
   retryAfter: string | null;
+  /** RateLimit (IETF draft 7), e.g. "limit=10, remaining=0, reset=3540". Optional. */
+  rateLimit?: string | null;
+  /** X-Request-Id, so a failure can be traced. Optional. */
+  requestId?: string | null;
 }
 
 export interface AnalyzeRequest {
