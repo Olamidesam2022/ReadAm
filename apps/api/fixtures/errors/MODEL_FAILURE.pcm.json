@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "MODEL_FAILURE",
+    "message": "Something spoil for our side. Abeg try again.",
+    "retryable": true
+  },
+  "requestId": "mock-request"
+}

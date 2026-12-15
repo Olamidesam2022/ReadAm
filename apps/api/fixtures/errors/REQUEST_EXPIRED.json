@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "REQUEST_EXPIRED",
+    "message": "This result has expired. Please upload the document again.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}
