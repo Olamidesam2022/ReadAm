@@ -1,0 +1,24 @@
+{
+  "name": "readam",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:web": "npm run dev -w @readam/web",
+    "dev:api": "npm run dev -w @readam/api",
+    "build": "npm run build --workspaces --if-present",
+    "build:web": "npm run build -w @readam/web",
+    "build:api": "npm run build -w @readam/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
+  }
+}
