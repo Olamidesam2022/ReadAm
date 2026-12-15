@@ -3,13 +3,7 @@ import { createHandlerBoundToURL, matchPrecache, precacheAndRoute, type Precache
 import { NavigationRoute, registerRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, NetworkOnly } from 'workbox-strategies';
 
-/**
- * The service worker. Only the production build has it.
- *
- * What it keeps: the app itself (pages, scripts, styles, fonts and icons).
- * What it never touches: /api/*, uploads, results, messages, PDFs and calendar
- * files. Requests that match no route below go straight to the network.
- */
+/** Production-only service worker: caches the app itself, never /api, uploads or results. */
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<PrecacheEntry | string> };
 
 // vite-plugin-pwa replaces this with the list of files in the build. See `injectManifest` in vite.config.ts.

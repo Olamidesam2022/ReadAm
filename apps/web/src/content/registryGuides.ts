@@ -1,12 +1,8 @@
 import type { Lang } from '../api/schemas';
 
 /**
- * All registry guide content.
- *
- * Rules for editing:
- * - Do not guess. Leave a contact detail as null until someone has confirmed it with the office.
- * - When you confirm something, set `needsVerification: false` and `lastChecked: 'YYYY-MM-DD'`.
- * - The steps are general on purpose. Put anything that only applies to one state in that state's entry.
+ * Registry guide content. Leave a contact detail null until the office confirms it, then set
+ * `needsVerification: false` and `lastChecked`. Anything specific to one state goes in that state's entry.
  */
 
 export const GUIDE_SECTION_IDS = ['land-search', 'survey-plan', 'governors-consent', 'documents', 'what-to-ask', 'red-flags'] as const;

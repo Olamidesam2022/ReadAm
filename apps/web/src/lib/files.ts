@@ -1,14 +1,28 @@
 import { compress } from './imageCompress';
+import { MAX_FILE_BYTES, MAX_PAGES, MAX_RAW_IMAGE_BYTES } from './limits';
 
-export const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
-const MAX_RAW_IMAGE_BYTES = MAX_UPLOAD_BYTES; // before compression
-export const MAX_PDF_PAGES = 10;
+/** What the backend accepts in one request (see limits.ts). */
+export const MAX_UPLOAD_BYTES = MAX_FILE_BYTES;
+export const MAX_PDF_PAGES = MAX_PAGES;
 const MIN_LONG_EDGE = 600;
 const MIN_SHORT_EDGE = 300;
 
 export const ACCEPT_ATTR = '.jpg,.jpeg,.png,.pdf,.heic,.heif,image/jpeg,image/png,application/pdf,image/heic,image/heif';
 
-export type FileErrorCode = 'type' | 'size' | 'pages' | 'corrupt' | 'camera' | 'small' | 'missing';
+export type FileErrorCode =
+  | 'type'
+  | 'size'
+  | 'pages'
+  | 'corrupt'
+  | 'camera'
+  | 'small'
+  | 'missing'
+  /** Several photos: more than MAX_PAGES of them. */
+  | 'pageLimit'
+  /** Several photos: too large together. */
+  | 'pagesTooBig'
+  /** An extra page that is not a JPG or PNG photo, or added to a PDF. */
+  | 'onlyPhotos';
 export type FileKind = 'image' | 'pdf' | 'heic';
 
 export interface PreparedFile {
@@ -45,9 +59,8 @@ function ascii(bytes: Uint8Array, start: number, end: number): string {
   return String.fromCharCode(...bytes.slice(start, end));
 }
 
-// Heuristic page count without a PDF library. Returns null when unsure; the server checks again.
-// Edited or re-saved PDFs append new revisions that repeat old objects, so raw matches over-count:
-// prefer the root page tree's /Count from the latest revision, else count unique page object numbers.
+// Page count without a PDF library, null when unsure (the server checks again). Re-saved PDFs
+// repeat objects, so the latest /Count wins, else unique page objects are counted.
 export function countPdfPagesInText(text: string): number | null {
   let rootCount: number | null = null;
   const pageObjectIds = new Set<string>();
@@ -139,6 +152,35 @@ export async function prepareFile(file: File, maxBytes = MAX_UPLOAD_BYTES): Prom
       blob,
       originalSize: file.size,
       previewUrl: URL.createObjectURL(blob),
+    },
+  };
+}
+
+/** Photos that can be put together into one PDF. HEIC cannot be drawn by most browsers, so it cannot. */
+export function canBePage(file: PreparedFile): boolean {
+  return file.kind === 'image';
+}
+
+/** Several page photos as one PDF, ready to upload. The photos keep their own thumbnails. */
+export async function combineIntoPdf(pages: readonly PreparedFile[], maxBytes = MAX_UPLOAD_BYTES): Promise<PrepareResult> {
+  if (pages.length > MAX_PDF_PAGES) return { ok: false, code: 'pageLimit' };
+  if (!pages.every(canBePage)) return { ok: false, code: 'onlyPhotos' };
+  const { combinePages } = await import('../pdf/combinePages');
+  const result = await combinePages(
+    pages.map((page) => page.blob),
+    maxBytes,
+  );
+  if (!result.ok) return { ok: false, code: result.reason === 'size' ? 'pagesTooBig' : 'corrupt' };
+  return {
+    ok: true,
+    file: {
+      id: makeId(),
+      name: `${pages.length} pages`,
+      uploadName: `document-${pages.length}-pages.pdf`,
+      kind: 'pdf',
+      blob: result.blob,
+      originalSize: pages.reduce((sum, page) => sum + page.originalSize, 0),
+      previewUrl: null,
     },
   };
 }

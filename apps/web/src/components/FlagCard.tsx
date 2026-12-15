@@ -2,6 +2,7 @@ import { ChevronDown, MessageSquareText, SearchX } from 'lucide-react';
 import { useId, useState } from 'react';
 import type { Flag, Severity } from '../api/schemas';
 import { cn } from '../lib/cn';
+import { flagIcon } from '../lib/flagIcons';
 import { useI18n } from '../lib/i18n';
 import { flagCardId } from '../lib/scroll';
 import { ListenButton } from '../speech/ListenButton';
@@ -36,25 +37,61 @@ export function flagSpeech(flag: Flag): SpeechBlock[] {
 interface FlagCardProps {
   flag: Flag;
   onDraft?: () => void;
+  /** Folds the card to its title, for the less serious flags in a long list. */
+  collapsible?: { expanded: boolean; onToggle: () => void };
 }
 
-export function FlagCard({ flag, onDraft }: FlagCardProps) {
+export function FlagCard({ flag, onDraft, collapsible }: FlagCardProps) {
   const { t } = useI18n();
   const [whyOpen, setWhyOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const whyId = useId();
   const quoteId = useId();
   const titleId = useId();
+  const bodyId = useId();
 
   const quote = flag.missing ? null : flag.quote;
   const isLong = quote !== null && quote.length > QUOTE_LIMIT;
+  const TopicIcon = flagIcon(flag.id);
+  const open = collapsible ? collapsible.expanded : true;
+
+  const title = (
+    <span className="flex items-start gap-2">
+      <TopicIcon aria-hidden="true" className="mt-1 size-5 shrink-0 text-muted" />
+      <SpeakableText id={`flag-title-${flag.id}`} text={flag.title} />
+    </span>
+  );
 
   return (
     <article id={flagCardId(flag.id)} tabIndex={-1} aria-labelledby={titleId} className="card scroll-mt-4 p-4 focus-ring sm:p-5">
-      <SeverityChip severity={flag.severity} />
-      <h3 id={titleId} className="mt-3 text-lg font-semibold">
-        <SpeakableText id={`flag-title-${flag.id}`} text={flag.title} />
-      </h3>
+      {collapsible ? (
+        <h3 id={titleId} className="text-lg font-semibold">
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={bodyId}
+            onClick={collapsible.onToggle}
+            className="-m-2 flex min-h-touch w-[calc(100%+1rem)] flex-col items-start gap-2 rounded p-2 text-left hover:bg-sand active:bg-line focus-ring sm:flex-row sm:items-center sm:justify-between"
+          >
+            <span className="flex min-w-0 flex-col items-start gap-2">
+              <SeverityChip severity={flag.severity} />
+              {title}
+            </span>
+            <span className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-primary">
+              {open ? t.showLess : t.showMore}
+              <ChevronDown aria-hidden="true" className={cn('size-5 transition-transform', open && 'rotate-180')} />
+            </span>
+          </button>
+        </h3>
+      ) : (
+        <>
+          <SeverityChip severity={flag.severity} />
+          <h3 id={titleId} className="mt-3 text-lg font-semibold">
+            {title}
+          </h3>
+        </>
+      )}
+      <div id={bodyId} hidden={!open}>
       {flag.explanation ? (
         <p className="mt-1 text-base text-ink">
           <SpeakableText id={`flag-text-${flag.id}`} text={flag.explanation} />
@@ -117,6 +154,7 @@ export function FlagCard({ flag, onDraft }: FlagCardProps) {
           </Button>
         ) : null}
         <ListenButton sourceId={`flag-${flag.id}`} title={flag.title} blocks={flagSpeech(flag)} className="!px-2 first:-ml-2" />
+      </div>
       </div>
     </article>
   );

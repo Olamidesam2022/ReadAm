@@ -1,5 +1,4 @@
 import { useSyncExternalStore } from 'react';
-import { devFlags } from './devFlags';
 
 function subscribe(callback: () => void): () => void {
   window.addEventListener('online', callback);
@@ -11,7 +10,6 @@ function subscribe(callback: () => void): () => void {
 }
 
 function getSnapshot(): boolean {
-  if (devFlags.scenario === 'OFFLINE') return false;
   return navigator.onLine;
 }
 

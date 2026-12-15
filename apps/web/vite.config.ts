@@ -66,8 +66,8 @@ const pwa = VitePWA({
   injectManifest: {
     // Everything the app needs to open without internet.
     globPatterns: ['*.{html,svg}', 'icons/*.png', 'assets/*.{js,css}', 'assets/*-latin-*.woff2'],
-    // Optional parts are kept the first time they are used instead (see src/sw.ts). The mock never ships in a live build.
-    globIgnores: ['assets/{buildPdf,SpeechPlayer,engine,emptyModule,mockTransport}-*.js'],
+    // Optional parts are kept the first time they are used instead (see src/sw.ts).
+    globIgnores: ['assets/{buildPdf,combinePages,jspdf.es.min,SpeechPlayer,engine,emptyModule}-*.js'],
   },
 });
 
@@ -77,7 +77,7 @@ export default defineConfig(({ mode }) => {
   const apiProxyTarget = loadEnv(mode, '.', 'API_').API_PROXY_TARGET || 'http://localhost:8080';
   return {
     plugins: [react(), contentSecurityPolicy(env.VITE_API_BASE_URL ?? ''), pwa],
-    server: { proxy: { '/api': { target: apiProxyTarget, changeOrigin: true } } },
+    server: { proxy: { '/api': { target: apiProxyTarget, changeOrigin: true }, '/health': { target: apiProxyTarget, changeOrigin: true } } },
     // Optional parts of jsPDF that ReadAm never uses.
     resolve: { alias: Object.fromEntries(['html2canvas', 'dompurify', 'canvg'].map((name) => [name, EMPTY_MODULE])) },
     worker: { format: 'es' },

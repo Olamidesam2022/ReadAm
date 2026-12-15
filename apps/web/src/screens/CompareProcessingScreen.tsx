@@ -5,7 +5,8 @@ import { StageList, type StageStatus } from '../components/StageList';
 import { scaled } from '../lib/devFlags';
 import { useI18n } from '../lib/i18n';
 import type { FilledSlot } from '../state/compareFlow';
-import { useElapsed } from './ProcessingScreen';
+import { useElapsed } from '../lib/useElapsed';
+import { WaitNotice } from '../components/WaitNotice';
 
 // The API answers once for all documents, so, as in the single flow, the rows move on by time.
 const PER_DOCUMENT_MS = 4_000;
@@ -54,6 +55,7 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
         {current < slots.length ? c.docAnnouncement(current + 1, slots.length) : c.comparingStage}
       </p>
 
+      <WaitNotice startedAt={startedAt} className="mt-4" />
       {elapsed >= scaled(SLOW_NOTICE_AT) ? (
         <Notice tone="warning" role="status" className="mt-4">
           {t.slowNotice}

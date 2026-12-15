@@ -1,6 +1,6 @@
-import type { CompareDocument, Comparison, DocType, Fields, Flag, ReadQuality, Severity } from '../api/schemas';
+import { compareDocFields, type CompareDocument, type Comparison, type Flag, type ReadQuality, type Severity, type TypedFields } from '../api/schemas';
 import type { Strings } from './i18n';
-import { countMissingFields } from './results';
+import { countMissingCoreFields } from './fields';
 import { RISK_RULES } from './riskRules';
 
 export type RiskLevel = 'stop' | 'caution' | 'clear' | 'unreadable';
@@ -8,7 +8,7 @@ export type SeverityCounts = Record<Severity, number>;
 
 type RiskFlag = Pick<Flag, 'id' | 'severity'>;
 type RiskComparison = Pick<Comparison, 'severity' | 'status'>;
-type RiskDocument = Pick<CompareDocument, 'docType' | 'readQuality' | 'error' | 'fields' | 'flags'>;
+type RiskDocument = CompareDocument;
 
 export function countSeverities(items: ReadonlyArray<{ severity: Severity }>): SeverityCounts {
   const counts: SeverityCounts = { high: 0, medium: 0, low: 0 };
@@ -21,11 +21,11 @@ export function isCritical(flag: RiskFlag): boolean {
   return flag.severity === 'high' && RISK_RULES.stop.criticalFlagIds.includes(flag.id.slice(flag.id.lastIndexOf(':') + 1));
 }
 
-/** `docType` says which fields to expect: a receipt of sale, for example, never has a duration. */
-export function isUnreadable(fields: Fields, readQuality: ReadQuality, docType: DocType = 'tenancy'): boolean {
+/** The document type says which main details to expect: a receipt of sale, for example, never has a duration. */
+export function isUnreadable(typed: TypedFields, readQuality: ReadQuality): boolean {
   return (
     RISK_RULES.unreadable.readQualities.includes(readQuality) ||
-    countMissingFields(fields, docType) > RISK_RULES.unreadable.maxEmptyFields
+    countMissingCoreFields(typed) > RISK_RULES.unreadable.maxEmptyFields
   );
 }
 
@@ -37,12 +37,13 @@ function levelFromFlags(flags: readonly RiskFlag[]): Exclude<RiskLevel, 'unreada
 }
 
 /** The level for one document. */
-export function getRiskLevel(flags: readonly RiskFlag[], fields: Fields, readQuality: ReadQuality, docType?: DocType): RiskLevel {
-  return isUnreadable(fields, readQuality, docType) ? 'unreadable' : levelFromFlags(flags);
+export function getRiskLevel(flags: readonly RiskFlag[], typed: TypedFields, readQuality: ReadQuality): RiskLevel {
+  return isUnreadable(typed, readQuality) ? 'unreadable' : levelFromFlags(flags);
 }
 
 function isDocumentUnreadable(doc: RiskDocument): boolean {
-  return doc.error !== null || doc.fields === null || isUnreadable(doc.fields, doc.readQuality, doc.docType);
+  const typed = compareDocFields(doc);
+  return doc.error !== null || typed === null || isUnreadable(typed, doc.readQuality);
 }
 
 const isMismatch = (item: RiskComparison) => item.status === 'mismatch';
@@ -68,16 +69,15 @@ export interface RiskView {
   counts: SeverityCounts;
 }
 
-interface SingleResult {
-  docType: DocType;
-  fields: Fields;
+type SingleResult = TypedFields & {
   flags: readonly RiskFlag[];
   readQuality: ReadQuality;
-}
+};
 
-export function describeRisk({ docType, fields, flags, readQuality }: SingleResult, t: Strings): RiskView {
+export function describeRisk(result: SingleResult, t: Strings): RiskView {
+  const { flags, readQuality } = result;
   const { levels, reasons } = t.risk;
-  const level = getRiskLevel(flags, fields, readQuality, docType);
+  const level = getRiskLevel(flags, result, readQuality);
   const counts = countSeverities(flags);
   let reason: string;
   switch (level) {

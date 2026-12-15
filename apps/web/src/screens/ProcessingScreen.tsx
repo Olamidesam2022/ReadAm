@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { CancelButton } from '../components/CancelButton';
 import { FileThumb } from '../components/FileThumb';
 import { Notice } from '../components/Notice';
@@ -7,6 +7,8 @@ import { scaled } from '../lib/devFlags';
 import type { PreparedFile } from '../lib/files';
 import { formatBytes } from '../lib/format';
 import { useI18n } from '../lib/i18n';
+import { useElapsed } from '../lib/useElapsed';
+import { WaitNotice } from '../components/WaitNotice';
 
 export const STAGE_2_AT = 8_000;
 export const STAGE_3_AT = 18_000;
@@ -18,14 +20,7 @@ export function stageFor(elapsedMs: number): 1 | 2 | 3 {
   return 3;
 }
 
-export function useElapsed(startedAt: number): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 250);
-    return () => window.clearInterval(timer);
-  }, []);
-  return Math.max(0, now - startedAt);
-}
+export { useElapsed };
 
 interface ProcessingScreenProps {
   file: PreparedFile;
@@ -71,6 +66,7 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
         {t.stageAnnouncement(stage, t.stages[stage - 1] ?? '')}
       </p>
 
+      <WaitNotice startedAt={startedAt} className="mt-4" />
       {slow ? (
         <Notice tone="warning" role="status" className="mt-4">
           {t.slowNotice}

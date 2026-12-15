@@ -98,9 +98,7 @@ function CtaLink({ href, children, inverse = false }: { href: string; children: 
   );
 }
 
-/* ------------------------------------------------------------------ */
-/* Hero: a tenancy agreement being read and marked up, on a loop.      */
-/* ------------------------------------------------------------------ */
+// Hero: a tenancy agreement being read and marked up, on a loop.
 
 // Phase n: the scanner travels to stop n + 1; marks for stop n appear when it arrives.
 // 5 = done (stamp), 6 = fade out and reset.
@@ -267,8 +265,6 @@ function MarkedUpPaper() {
   );
 }
 
-/* ------------------------------------------------------------------ */
-
 function Marquee() {
   const { t } = useI18n();
   const row = (hidden: boolean) => (
@@ -392,8 +388,6 @@ function RotatingBadge({ text }: { text: string }) {
     </div>
   );
 }
-
-/* ------------------------------------------------------------------ */
 
 export function LandingScreen({ checkHref }: { checkHref: string }) {
   const { t } = useI18n();

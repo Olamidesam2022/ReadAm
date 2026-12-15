@@ -1,6 +1,7 @@
 import { AlertCircle, ArrowRight, Plus, Trash2, WifiOff } from 'lucide-react';
 import { createRef, useEffect, useId, useRef, type ReactNode, type RefObject } from 'react';
 import { Button } from '../components/Button';
+import { WaitNotice } from '../components/WaitNotice';
 import { Dropzone, type DropzoneHandle } from '../components/Dropzone';
 import { Notice } from '../components/Notice';
 import { PrivacyPopover } from '../components/PrivacyPopover';
@@ -125,6 +126,7 @@ function SlotCard({ slot, number, flow, uploading, canRemove, typeRef, dropzoneR
           errorText={error ? slotErrorText(error, t) : undefined}
           uploading={uploading}
           uploadProgress={uploading ? slotProgress(state, slot.id) : 0}
+          showWaitNotice={false}
           disabled={uploading}
           onFile={(file) => onFile(slot.id, file)}
           onRemove={() => dispatch({ type: 'SLOT_FILE_REMOVED', slotId: slot.id })}
@@ -271,6 +273,7 @@ export function CompareUploadScreen({ flow, online, modeSwitch, onCancel }: Comp
             </Button>
           ) : null}
         </div>
+        {uploading ? <WaitNotice uploading className="mt-3" /> : null}
         {!online ? (
           <p id={hintId} className="mt-2 flex items-center gap-2 text-sm text-muted">
             <WifiOff aria-hidden="true" className="size-4 shrink-0" />

@@ -1,15 +1,6 @@
 import type { ReadQuality, Severity } from '../api/schemas';
 
-/**
- * The rules for the overall risk level. Change the numbers and lists here;
- * risk.ts applies them, and the "How is this decided?" text reads them too.
- *
- * The rules are tried in this order, and the first one that fits wins:
- *   1. unreadable  "Could not fully read this document"
- *   2. stop        "Do not pay yet"
- *   3. caution     "Proceed with caution"
- *   4. clear       "No major red flags"
- */
+/** Overall risk rules, tried in order (first match wins): unreadable, stop, caution, clear. */
 export const RISK_RULES = {
   unreadable: {
     /** Read qualities that are never trusted enough for another level. */

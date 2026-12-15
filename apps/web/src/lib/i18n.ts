@@ -1,9 +1,12 @@
 import { createContext, useContext } from 'react';
 import type { DocType, Lang, Severity } from '../api/schemas';
 import { featuresEn, featuresPcm } from './i18nFeatures';
+import { liveEn, livePcm } from './i18nLive';
+import { MAX_FILE_MB, MAX_PAGES } from './limits';
 
 const en = {
   ...featuresEn,
+  ...liveEn,
 
   langName: { en: 'English', pcm: 'Pidgin' } as Record<Lang, string>,
   langToggleLabel: 'Language',
@@ -35,7 +38,7 @@ const en = {
   dropHere: 'Drop your file here',
   takePhoto: 'Take a photo',
   uploadFile: 'Upload a file',
-  fileFormats: 'JPG, PNG or PDF, up to 50 MB',
+  fileFormats: `JPG, PNG or PDF, up to ${MAX_FILE_MB} MB and ${MAX_PAGES} pages`,
   preparingFile: 'Preparing your file…',
   removeFile: (name: string) => `Remove ${name}`,
   compressedFrom: (size: string) => `reduced from ${size}`,
@@ -43,12 +46,15 @@ const en = {
   cancelUpload: 'Cancel upload',
   fileErrors: {
     type: 'This file type is not supported. Use JPG, PNG or PDF.',
-    size: 'This file is over 50 MB. Choose a smaller file or retake the photo.',
-    pages: 'This PDF has more than 10 pages. Upload only the pages that matter.',
-    corrupt: 'We could not open this file. Try another one.',
+    size: `This file is over ${MAX_FILE_MB} MB. Choose a smaller file or retake the photo.`,
+    pages: `This PDF has more than ${MAX_PAGES} pages. Upload only the pages that matter.`,
+    corrupt: 'We could not read this file. It may be damaged or in a format we do not support. Try another file or take a photo.',
     camera: 'Camera access is off. Allow it in your browser settings or upload a file instead.',
     small: 'This image is too small to read. Use a larger photo.',
     missing: 'Add a photo or file of your document to continue.',
+    pageLimit: `You can add up to ${MAX_PAGES} pages.`,
+    pagesTooBig: `These pages are over ${MAX_FILE_MB} MB together. Remove a page or retake it.`,
+    onlyPhotos: 'Only JPG or PNG photos can be added as extra pages. To send a PDF, remove the photos first.',
   },
   privacyLine: 'Your document is not saved.',
   privacyTitle: 'Your privacy',
@@ -84,7 +90,7 @@ const en = {
     signatures: 'Signatures',
   },
   notFoundInDocument: 'Not found in document',
-  lowConfidence: 'Hard to read. Check this.',
+  lowConfidence: 'Please double-check',
   signatureRoles: {
     tenancy: { firstParty: 'Landlord', secondParty: 'Tenant', witness: 'Witness' },
     sale: { firstParty: 'Seller', secondParty: 'Buyer', witness: 'Witness' },
@@ -98,7 +104,7 @@ const en = {
   noFlags: 'We did not find anything to flag in this document.',
   severity: { high: 'High risk', medium: 'Medium risk', low: 'Low risk' } as Record<Severity, string>,
   quoteLabel: 'From your document',
-  quoteMissing: 'Not found in this document',
+  quoteMissing: 'Not found in your document',
   showMore: 'Show more',
   showLess: 'Show less',
   whyItMatters: 'Why this matters',
@@ -152,7 +158,7 @@ const en = {
     },
     network: {
       title: 'Connection lost',
-      body: 'We could not reach ReadAm. Check your connection, then try again.',
+      body: "Couldn't reach ReadAm. Check your connection and try again.",
       action: 'Try again',
     },
   },
@@ -164,8 +170,8 @@ const en = {
 
   howTitle: 'How ReadAm works',
   howSteps: [
-    { title: 'Choose your paper', body: 'Tell us if it is a tenancy agreement or a receipt of sale.' },
-    { title: 'Snap or upload it', body: 'Take a clear photo or upload a PDF. We do not save it.' },
+    { title: 'Choose your paper', body: 'Tell us if it is a tenancy agreement, or a receipt or deed of sale.' },
+    { title: 'Snap or upload it', body: 'Take a clear photo of each page, or upload a PDF. We do not save it.' },
     { title: 'Read before you sign', body: 'Get a plain summary, the risks, and what to check before you pay.' },
   ],
   howDismiss: 'Got it',
@@ -265,7 +271,7 @@ const en = {
       },
       {
         q: 'What do I need?',
-        a: 'A clear photo or a PDF of the paper. JPG, PNG or PDF, up to 50 MB and 10 pages. Place the paper flat in good light.',
+        a: `A clear photo or a PDF of the paper. JPG, PNG or PDF, up to ${MAX_FILE_MB} MB and ${MAX_PAGES} pages. You can add several photos, one per page. Place the paper flat in good light.`,
       },
       {
         q: 'How long does it take?',
@@ -288,6 +294,7 @@ export type Strings = typeof en;
 
 const pcm: Strings = {
   ...featuresPcm,
+  ...livePcm,
 
   langName: { en: 'English', pcm: 'Pidgin' },
   langToggleLabel: 'Language',
@@ -319,7 +326,7 @@ const pcm: Strings = {
   dropHere: 'Drop your file here',
   takePhoto: 'Snap photo',
   uploadFile: 'Upload file',
-  fileFormats: 'JPG, PNG or PDF, no pass 50 MB',
+  fileFormats: `JPG, PNG or PDF, no pass ${MAX_FILE_MB} MB and ${MAX_PAGES} pages`,
   preparingFile: 'We dey prepare your file…',
   removeFile: (name: string) => `Remove ${name}`,
   compressedFrom: (size: string) => `e don reduce from ${size}`,
@@ -327,12 +334,15 @@ const pcm: Strings = {
   cancelUpload: 'Cancel upload',
   fileErrors: {
     type: 'We no dey accept dis kain file. Use JPG, PNG or PDF.',
-    size: 'Dis file pass 50 MB. Choose smaller file or snap di photo again.',
-    pages: 'Dis PDF get pass 10 pages. Upload only di pages wey matter.',
-    corrupt: 'We no fit open dis file. Try anoda one.',
+    size: `Dis file pass ${MAX_FILE_MB} MB. Choose smaller file or snap di photo again.`,
+    pages: `Dis PDF get pass ${MAX_PAGES} pages. Upload only di pages wey matter.`,
+    corrupt: 'We no fit read dis file. E fit don spoil, or na format wey we no dey accept. Try anoda file or snap photo.',
     camera: 'Camera access dey off. Allow am for your browser settings or upload file instead.',
     small: 'Dis picture too small to read. Use bigger photo.',
     missing: 'Add photo or file of your document before you continue.',
+    pageLimit: `You fit add only ${MAX_PAGES} pages.`,
+    pagesTooBig: `All dis pages together pass ${MAX_FILE_MB} MB. Remove one page or snap am again.`,
+    onlyPhotos: 'Na only JPG or PNG photo you fit add as extra page. If na PDF you wan send, remove di photos first.',
   },
   privacyLine: 'We no dey save your document.',
   privacyTitle: 'Your privacy',
@@ -368,7 +378,7 @@ const pcm: Strings = {
     signatures: 'Signatures',
   },
   notFoundInDocument: 'We no see am for di document',
-  lowConfidence: 'E hard to read. Check am.',
+  lowConfidence: 'Abeg check am again',
   signatureRoles: {
     tenancy: { firstParty: 'Landlord', secondParty: 'Tenant', witness: 'Witness' },
     sale: { firstParty: 'Seller', secondParty: 'Buyer', witness: 'Witness' },
@@ -382,7 +392,7 @@ const pcm: Strings = {
   noFlags: 'We no see anytin to flag for dis document.',
   severity: { high: 'High risk', medium: 'Medium risk', low: 'Low risk' },
   quoteLabel: 'From your document',
-  quoteMissing: 'We no see am for dis document',
+  quoteMissing: 'We no see am for your document',
   showMore: 'Show more',
   showLess: 'Show less',
   whyItMatters: 'Why e matter',
@@ -436,7 +446,7 @@ const pcm: Strings = {
     },
     network: {
       title: 'Connection don cut',
-      body: 'We no fit reach ReadAm. Check your connection, then try again.',
+      body: 'We no fit reach ReadAm. Check your network and try again.',
       action: 'Try again',
     },
   },
@@ -448,8 +458,8 @@ const pcm: Strings = {
 
   howTitle: 'How ReadAm dey work',
   howSteps: [
-    { title: 'Choose your paper', body: 'Tell us if na tenancy agreement or receipt of sale.' },
-    { title: 'Snap or upload am', body: 'Snap clear photo or upload PDF. We no dey save am.' },
+    { title: 'Choose your paper', body: 'Tell us if na tenancy agreement, or receipt or deed of sale.' },
+    { title: 'Snap or upload am', body: 'Snap clear photo of every page, or upload PDF. We no dey save am.' },
     { title: 'Read before you sign', body: 'See simple summary, di risks, and wetin to check before you pay.' },
   ],
   howDismiss: 'I don understand',
@@ -549,7 +559,7 @@ const pcm: Strings = {
       },
       {
         q: 'Wetin I need?',
-        a: 'Clear photo or PDF of di paper. JPG, PNG or PDF, no pass 50 MB and 10 pages. Put di paper for flat place wey get better light.',
+        a: `Clear photo or PDF of di paper. JPG, PNG or PDF, no pass ${MAX_FILE_MB} MB and ${MAX_PAGES} pages. You fit add plenty photos, one for each page. Put di paper for flat place wey get better light.`,
       },
       {
         q: 'How long e dey take?',

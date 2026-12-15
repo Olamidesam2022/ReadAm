@@ -1,19 +1,23 @@
-import type { AnalyzeResponse, Fields } from '../api/schemas';
+import type { AnalyzeResponse, TypedFields } from '../api/schemas';
+import { readFieldRows, signatureRows, signatureText } from './fields';
 import type { Strings } from './i18n';
 import { describeRisk } from './risk';
-import { sortFlags, summaryFieldKeys, type SummaryFieldKey } from './results';
+import { sortFlags } from './results';
 
-export function fieldLabel(key: SummaryFieldKey, docType: AnalyzeResponse['docType'], t: Strings): string {
-  if (key === 'amount') return docType === 'tenancy' ? t.fieldLabels.amountTenancy : t.fieldLabels.amountSale;
-  return t.fieldLabels[key];
+/** "Landlord: Signed · Tenant: Signed · Witness: No signature found". */
+export function signaturesText(typed: TypedFields, t: Strings): string {
+  return signatureRows(typed, t)
+    .map((row) => `${row.label}: ${signatureText(row, t)}`)
+    .join(' · ');
 }
 
-export function signaturesText(result: { docType: AnalyzeResponse['docType']; fields: Fields }, t: Strings): string {
-  const roles = t.signatureRoles[result.docType];
-  const state = (v: boolean | null) =>
-    v === true ? t.signatureState.yes : v === false ? t.signatureState.no : t.signatureState.unknown;
-  const s = result.fields.signatures;
-  return `${roles.firstParty}: ${state(s.firstParty)} · ${roles.secondParty}: ${state(s.secondParty)} · ${roles.witness}: ${state(s.witness)}`;
+/** The details that were found, as label and value, with "Please double-check" where the reading was unsure. */
+export function detailLines(typed: TypedFields, t: Strings): Array<{ label: string; value: string }> {
+  const { rows } = readFieldRows(typed, t);
+  return [
+    ...rows.map((row) => ({ label: row.label, value: row.unsure ? `${row.value} (${t.read.doubleCheck})` : row.value })),
+    { label: t.read.signaturesTitle, value: signaturesText(typed, t) },
+  ];
 }
 
 export function buildSummaryText(result: AnalyzeResponse, t: Strings): string {
@@ -24,11 +28,8 @@ export function buildSummaryText(result: AnalyzeResponse, t: Strings): string {
   lines.push(t.summaryTitle.toUpperCase());
   lines.push(result.summary);
   lines.push('');
-  lines.push(t.copy.details.toUpperCase());
-  for (const key of summaryFieldKeys(result.docType)) {
-    lines.push(`${fieldLabel(key, result.docType, t)}: ${result.fields[key].value ?? t.notFoundInDocument}`);
-  }
-  lines.push(`${t.fieldLabels.signatures}: ${signaturesText(result, t)}`);
+  lines.push(t.read.title.toUpperCase());
+  for (const { label, value } of detailLines(result, t)) lines.push(`${label}: ${value}`);
   lines.push('');
 
   lines.push(t.flagsTitle.toUpperCase());
@@ -37,7 +38,7 @@ export function buildSummaryText(result: AnalyzeResponse, t: Strings): string {
   flags.forEach((flag, i) => {
     lines.push(`${i + 1}. [${t.severity[flag.severity]}] ${flag.title}`);
     if (flag.explanation) lines.push(`   ${flag.explanation}`);
-    const quote = flag.missing || flag.quote === null ? t.quoteMissing : `"${flag.quote}"`;
+    const quote = flag.quote === null ? t.quoteMissing : `"${flag.quote}"`;
     lines.push(`   ${t.copy.quote}: ${quote}`);
   });
   lines.push('');

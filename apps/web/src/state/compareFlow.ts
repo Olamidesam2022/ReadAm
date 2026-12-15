@@ -1,22 +1,19 @@
 import type { CompareDocument, CompareResponse, DocType, ExplainResponse, Lang } from '../api/schemas';
 import type { FileErrorCode, PreparedFile } from '../lib/files';
+import { MAX_COMPARE_TOTAL_BYTES as MAX_TOTAL_BYTES } from '../lib/limits';
 import { failureToError, type FlowError, type LangAction } from './flow';
 import type { RequestAction } from './useRequestRunner';
 
-/**
- * The "Compare documents" flow. It has the same stages as the single-document
- * flow in flow.ts, but with 2 to 4 slots instead of one file.
- */
+/** The compare flow: the same stages as flow.ts, with 2 to 4 slots instead of one file. */
 
 export const MIN_SLOTS = 2;
 export const MAX_SLOTS = 4;
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
-export const MAX_TOTAL_BYTES = 25 * 1024 * 1024;
+export { MAX_FILE_BYTES, MAX_COMPARE_TOTAL_BYTES as MAX_TOTAL_BYTES } from '../lib/limits';
 
 /** Problems with their own wording in compare mode. The rest reuse the normal file errors. */
 export type DocSlotError = 'size' | 'unreadable' | 'wrong_doc' | 'failed';
 export type SlotError = FileErrorCode | DocSlotError;
-export type CompareFormError = 'too_many_files' | 'total_size' | 'type' | 'size' | 'pages';
+export type CompareFormError = 'too_many_files' | 'total_size' | 'type' | 'size' | 'pages' | 'corrupt';
 
 export interface Slot {
   id: number;

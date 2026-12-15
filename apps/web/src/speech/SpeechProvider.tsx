@@ -1,13 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '../components/Toast';
-import { devFlags } from '../lib/devFlags';
 import { useI18n } from '../lib/i18n';
 import { splitSentences } from './sentences';
 
 type Engine = typeof import('./engine');
 
 function speechSupported(): boolean {
-  if (devFlags.scenario === 'SPEECH_UNSUPPORTED') return false;
   return 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 }
 
