@@ -118,7 +118,10 @@ describe('Zod -> Gemini responseSchema', () => {
   it('converts the tenancy extraction schema', () => {
     const s = toGeminiSchema(TenancyExtractionSchema);
     expect(s.type).toBe('OBJECT');
-    expect(s.propertyOrdering).toEqual(['readQuality', 'looksLikeChosenType', 'fields']);
+    expect(s.propertyOrdering).toEqual(['readQuality', 'looksLikeChosenType', 'fields', 'keyDates']);
+    // keyDates is optional: the model may leave it out, and then the Key dates card is hidden.
+    expect(s.required).toEqual(['readQuality', 'looksLikeChosenType', 'fields']);
+    expect(s.properties?.keyDates?.items?.properties?.type?.enum).toContain('tenancy_end');
     expect(s.properties?.readQuality).toMatchObject({ type: 'STRING', enum: ['good', 'poor', 'unreadable'] });
     const landlord = s.properties?.fields?.properties?.landlord;
     expect(landlord?.required).toEqual(['value', 'confidence', 'sourceText']);

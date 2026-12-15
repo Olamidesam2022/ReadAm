@@ -3,7 +3,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 import { ERRORS, type ErrorCode } from '../src/errors.js';
-import { AnalyzeResponse, ErrorResponse, ExplainResponse } from '../src/schemas/contract.js';
+import {
+  AnalyzeResponse,
+  CompareExplainResponse,
+  CompareResponse,
+  ErrorResponse,
+  ExplainResponse,
+  MessageRequest,
+  MessageResponse,
+} from '../src/schemas/contract.js';
 import { buildFixtures } from './fixtureData.js';
 
 /**
@@ -48,7 +56,8 @@ const spec = {
     title: 'ReadAm API',
     version: '1.0.0',
     description:
-      'Explains tenancy agreements and receipts of sale. AI extracts, rules decide, AI explains. ' +
+      'Explains tenancy agreements and receipts of sale, compares 2 to 4 papers about the same property, ' +
+      'and drafts messages to the other side. AI extracts, rules decide, AI explains. ' +
       'Response shapes follow PRD section 7. Errors are { error: { code, message, retryable }, requestId? }.',
   },
   servers: [{ url: 'http://localhost:8080', description: 'Local' }],
@@ -131,7 +140,10 @@ const spec = {
         tags: ['ReadAm'],
         operationId: 'explain',
         summary: 'Re-explain a cached result in another language',
-        description: 'Re-runs only the explain step. Results are kept for 10 minutes after /api/analyze.',
+        description:
+          'Re-runs only the explain step. Accepts a requestId from /api/analyze (returns ExplainResponse, with ' +
+          'translated keyDates labels when the result had key dates) or from /api/compare (returns ' +
+          'CompareExplainResponse). Results are kept for RESULT_TTL_SECONDS (default 10 minutes).',
         requestBody: {
           required: true,
           content: {
@@ -154,7 +166,9 @@ const spec = {
             headers: requestIdHeader,
             content: {
               'application/json': {
-                schema: { $ref: '#/components/schemas/ExplainResponse' },
+                schema: {
+                  oneOf: [{ $ref: '#/components/schemas/ExplainResponse' }, { $ref: '#/components/schemas/CompareExplainResponse' }],
+                },
                 examples: {
                   tenancyPcm: { summary: 'Flagged tenancy, Pidgin', value: fx('explain/flagged-tenancy.pcm.json') },
                   tenancyEn: { summary: 'Flagged tenancy, English', value: fx('explain/flagged-tenancy.json') },
@@ -168,11 +182,110 @@ const spec = {
         },
       },
     },
+    '/api/compare': {
+      post: {
+        tags: ['ReadAm'],
+        operationId: 'compare',
+        summary: 'Compare 2 to 4 documents about the same property',
+        description:
+          'Repeated `files` and `docTypes` parts in the same order (`files[]` and `docTypes[]` also work), plus `lang`. ' +
+          'Validation order: rate limit (429), more than 4 files (413 TOO_MANY_FILES), over 25 MB in total ' +
+          '(413 TOTAL_SIZE_EXCEEDED), fewer than 2 files, a type per file and the enums (400). A file that cannot ' +
+          'be read (type, size, pages, blur, wrong type) does not fail the request: that document gets an `error` ' +
+          'and `fields: null`. Flag ids are prefixed with the document position ("d0:S-SIG-SELLER").',
+        requestBody: {
+          required: true,
+          content: {
+            'multipart/form-data': {
+              schema: {
+                type: 'object',
+                required: ['files', 'docTypes', 'lang'],
+                properties: {
+                  files: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 4,
+                    items: { type: 'string', format: 'binary' },
+                    description: 'JPG, PNG, HEIC/HEIF or PDF. Max 10 MB and 4 pages each, 25 MB in total.',
+                  },
+                  docTypes: {
+                    type: 'array',
+                    minItems: 2,
+                    maxItems: 4,
+                    items: { type: 'string', enum: ['tenancy', 'sale', 'survey_plan', 'authority_letter'] },
+                    description: 'The nth type belongs to the nth file.',
+                  },
+                  lang: { type: 'string', enum: ['en', 'pcm'], example: 'en' },
+                },
+              },
+              encoding: { files: { style: 'form', explode: true }, docTypes: { style: 'form', explode: true } },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'Documents, comparisons, summary and checklist',
+            headers: requestIdHeader,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/CompareResponse' } } },
+          },
+          400: errorResponse('Fewer than 2 files, a missing type, or a value outside its enum', ['BAD_REQUEST']),
+          413: errorResponse('More than 4 files, or over 25 MB in total', ['TOO_MANY_FILES', 'TOTAL_SIZE_EXCEEDED']),
+          429: errorResponse('Over the hourly limit', ['RATE_LIMITED'], {
+            headers: { 'Retry-After': { description: 'Seconds until the limit resets', schema: { type: 'integer' } } },
+          }),
+          500: errorResponse('Unhandled error', ['INTERNAL_ERROR']),
+          502: errorResponse('Every document failed on the model side, or the request timed out', ['MODEL_FAILURE']),
+        },
+      },
+    },
+    '/api/message': {
+      post: {
+        tags: ['ReadAm'],
+        operationId: 'message',
+        summary: 'Draft a message to the other side about chosen flags',
+        description:
+          'Accepts a requestId from /api/analyze or /api/compare. flagIds are flag ids from that result; for a ' +
+          'comparison, comparison ids (such as "cmp-plot-size") work too. The text never accuses, never calls a ' +
+          'clause illegal or invalid, and never contains phone numbers, email addresses or the user\'s name. ' +
+          '`subject` is set only for email.',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/MessageRequest' },
+              example: {
+                requestId: '{{requestId}}',
+                flagIds: ['T-NOTICE-MISSING'],
+                recipient: 'landlord',
+                channel: 'whatsapp',
+                tone: 'polite',
+                lang: 'en',
+              },
+            },
+          },
+        },
+        responses: {
+          200: {
+            description: 'The drafted message',
+            headers: requestIdHeader,
+            content: { 'application/json': { schema: { $ref: '#/components/schemas/MessageResponse' } } },
+          },
+          400: errorResponse('Malformed body, empty flagIds, or a flag id not in that result', ['BAD_REQUEST']),
+          410: errorResponse('requestId no longer held in memory', ['REQUEST_EXPIRED']),
+          429: errorResponse('Over the hourly limit', ['RATE_LIMITED']),
+          502: errorResponse('The model failed twice', ['MODEL_FAILURE']),
+        },
+      },
+    },
   },
   components: {
     schemas: {
       AnalyzeResponse: schema(AnalyzeResponse),
       ExplainResponse: schema(ExplainResponse),
+      CompareResponse: schema(CompareResponse),
+      CompareExplainResponse: schema(CompareExplainResponse),
+      MessageRequest: schema(MessageRequest),
+      MessageResponse: schema(MessageResponse),
       ErrorResponse: {
         ...schema(ErrorResponse),
         properties: {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
+import { ExtractedKeyDates } from './keyDates.js';
 
 /** Receipt of sale or deed of assignment extraction schema (backend tab section 5). */
 export const SaleFieldsSchema = z.object({
@@ -41,6 +42,7 @@ export const SaleExtractionSchema = z.object({
   readQuality: ReadQuality,
   looksLikeChosenType: z.boolean(),
   fields: SaleFieldsSchema,
+  keyDates: ExtractedKeyDates,
 });
 
 export type SaleFields = z.infer<typeof SaleFieldsSchema>;

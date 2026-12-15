@@ -30,7 +30,7 @@ const server = app.listen(env.PORT, () => {
   logger.info({ port: env.PORT, provider: env.MODEL_PROVIDER, model: env.MODEL_ID, origins: env.frontendOrigins }, 'readam-api listening');
 });
 // Must outlast REQUEST_TIMEOUT_MS so the app, not the socket, decides when a request has taken too long.
-server.requestTimeout = env.REQUEST_TIMEOUT_MS + 15_000;
+server.requestTimeout = Math.max(env.REQUEST_TIMEOUT_MS, env.COMPARE_TIMEOUT_MS) + 15_000;
 
 process.on('unhandledRejection', (reason) => {
   logger.error({ errName: reason instanceof Error ? reason.name : typeof reason }, 'unhandled rejection');

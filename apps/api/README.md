@@ -44,10 +44,13 @@ npm run dev                 # http://localhost:8080
 | `PORT` | `8080` | Server port |
 | `RATE_LIMIT_PER_HOUR` | `10` | Requests per IP per hour on `/api/analyze` |
 | `EXPLAIN_RATE_LIMIT_PER_HOUR` | `60` | Requests per IP per hour on `/api/explain` |
-| `RESULT_TTL_SECONDS` | `600` | How long results are kept for `/api/explain` |
+| `COMPARE_RATE_LIMIT_PER_HOUR` | `5` | Requests per IP per hour on `/api/compare` (each one runs up to 4 extractions) |
+| `MESSAGE_RATE_LIMIT_PER_HOUR` | `30` | Requests per IP per hour on `/api/message` |
+| `RESULT_TTL_SECONDS` | `600` | How long results are kept for `/api/explain` and `/api/message` |
 | `RESULT_CACHE_MAX` | `500` | Cache cap. The oldest entry is evicted first. |
 | `MODEL_TIMEOUT_MS` | `25000` | Timeout per model call (the call is aborted) |
 | `REQUEST_TIMEOUT_MS` | `45000` | Timeout for the whole request. A retry happens only if the budget allows. |
+| `COMPARE_TIMEOUT_MS` | `100000` | Timeout for a whole `/api/compare` request. The client waits 120 s after the upload. |
 | `TRUST_PROXY` | `1` | Express `trust proxy`. `1` behind Render or Railway, `false` if clients connect directly. |
 | `BLUR_THRESHOLD` | `0` (off) | Optional variance-of-Laplacian blur pre-check for photos. Tune it on real photos before turning it on. |
 | `LOG_LEVEL` | `info` | pino log level |
@@ -77,17 +80,45 @@ Validation runs in this order and stops at the first failure:
 curl -F file=@lease.jpg -F docType=tenancy -F lang=en http://localhost:8080/api/analyze
 ```
 
-Returns `requestId, docType, lang, readQuality, fields, summary, flags[], checklist[], disclaimer`. See [fixtures/flagged-tenancy.json](fixtures/flagged-tenancy.json).
+Returns `requestId, docType, lang, readQuality, fields, summary, flags[], checklist[], keyDates[]?, disclaimer`. See [fixtures/flagged-tenancy.json](fixtures/flagged-tenancy.json).
+
+`keyDates` is `[{ id, label, type, date, rawText, confidence }]`: `type` is `rent_due`, `tenancy_end`, `notice_deadline`, `payment_due`, `document_date` or `other`; `date` is `YYYY-MM-DD` or `null` when the date cannot be worked out (the server also nulls any date that is not a real calendar date); `label` is in the response language. It is `[]` when the document has no dates, and left out when the model did not report dates, which hides the card.
 
 ### `POST /api/explain`
 
-JSON `{ "requestId": "...", "lang": "pcm" }`. Re-runs only the explain step on the cached result. Returns `requestId, lang, summary, flags[], checklist[]`. Returns 410 `REQUEST_EXPIRED` once the result is gone, and 400 for a malformed body.
+JSON `{ "requestId": "...", "lang": "pcm" }`. Re-runs only the explain step on the cached result. Returns 410 `REQUEST_EXPIRED` once the result is gone, and 400 for a malformed body.
+
+- For a `requestId` from `/api/analyze`: `requestId, lang, summary, flags[], checklist[]`, plus `keyDates: [{ id, label }]` with translated labels when the result had key dates.
+- For a `requestId` from `/api/compare`: `requestId, lang, summary, checklist[], comparisons: [{ id, title, explanation }], documents: [{ index, flags: [{ id, title, explanation }] }]`, plus `flags[]`, the same flags as one flat list.
 
 ```bash
 curl -H 'Content-Type: application/json' -d '{"requestId":"<id>","lang":"pcm"}' http://localhost:8080/api/explain
 ```
 
-[postman_collection.json](postman_collection.json) covers all three endpoints. The analyze requests save `requestId` for the explain requests.
+### `POST /api/compare`
+
+Multipart: repeated `files` and `docTypes` parts in the same order (the `files[]` and `docTypes[]` spellings also work), plus `lang`. `docTypes` are `tenancy`, `sale`, `survey_plan` and `authority_letter` (power of attorney or family letter); the same type can be sent twice. `survey_plan` and `authority_letter` are only accepted here, not by `/api/analyze`.
+
+Validation runs in this order: rate limit (429), more than 4 files (413 `TOO_MANY_FILES`), over 25 MB in total (413 `TOTAL_SIZE_EXCEEDED`), then fewer than 2 files, a type for every file and the `lang` enum (400). Each file then goes through the same checks, normalisation and extraction as `/api/analyze`, in parallel.
+
+```bash
+curl -F files=@receipt.jpg -F docTypes=sale -F files=@plan.pdf -F docTypes=survey_plan -F lang=en http://localhost:8080/api/compare
+```
+
+Returns `requestId, lang, documents[], comparisons[], summary, checklist[], disclaimer`.
+
+- **One unreadable document does not fail the request.** It gets `error: { code, message }`, `fields: null`, `flags: []` and `readQuality: poor`. Only if every document fails on our side (model error or timeout) does the request fail with 502.
+- **Flag ids** are prefixed with the document's position, from 0: `d0:S-SIG-SELLER`. They are unique across the response.
+- **`comparisons`** come from a deterministic comparison engine ([src/rules/compare.ts](src/rules/compare.ts)), never from the model: names (titles and role words ignored; a person never matches a company), location, plot size (square metres, hectares, acres, feet, within 5%), price and rent. A detail is compared when at least two documents' types hold it. `unverifiable` means it is missing or unreadable in a document, or written in forms that cannot be compared (one plot against square metres); it is never reported as a match. `severity` is the detail's severity for a mismatch and `low` otherwise.
+- The checklist starts with items for mismatched details, then items for the documents' flags, and ends with the state land registry line.
+
+### `POST /api/message`
+
+JSON `{ requestId, flagIds[], recipient, channel, tone, lang }`: `recipient` is `landlord`, `seller`, `agent` or `other`; `channel` is `whatsapp`, `sms` or `email`; `tone` is `polite` or `firm`. Accepts a `requestId` from `/api/analyze` or `/api/compare`; for a comparison, comparison ids such as `cmp-plot-size` work as well as flag ids.
+
+Returns `{ subject, body }`. `subject` is set only for email. The draft is checked before it is returned: no "illegal", "invalid" or similar wording, nothing that suggests fraud, no phone numbers or email addresses, and SMS bodies under 480 characters. The user's own name (tenant or buyer) is never sent to the model. Errors: 400 for a malformed body, empty `flagIds` or an id not in that result, 410 `REQUEST_EXPIRED`, 502 `MODEL_FAILURE` after two failed drafts (there is no static fallback for messages).
+
+[postman_collection.json](postman_collection.json) covers analyze and explain. The analyze requests save `requestId` for the explain requests.
 
 [openapi.json](openapi.json) (OpenAPI 3.1, regenerate with `npm run openapi`) has the request and response schemas and an example for every response. Import it into Apidog, Postman or Swagger UI.
 
@@ -108,19 +139,22 @@ Every error has the shape `{ "error": { "code", "message", "retryable" }, "reque
 | --- | --- | --- |
 | `BAD_FILE_TYPE` | 415 | Missing, empty, unsupported or corrupt file |
 | `FILE_TOO_LARGE` | 413 | Over 10 MB, or over 4 PDF pages (with a page-specific message) |
+| `TOO_MANY_FILES` | 413 | `/api/compare` only: more than 4 files |
+| `TOTAL_SIZE_EXCEEDED` | 413 | `/api/compare` only: over 25 MB in total |
 | `UNREADABLE_IMAGE` | 422 | The model reports `readQuality: unreadable`, or the optional blur check fails |
 | `WRONG_DOC_TYPE` | 422 | The model reports that the document is not the chosen type |
 | `RATE_LIMITED` | 429 | Over the hourly limit. Sends `Retry-After`. |
 | `MODEL_FAILURE` | 502 | Model API error, timeout, safety block, empty or invalid output after one retry, or the 45 s request budget was used up |
 | `REQUEST_EXPIRED` | 410 | `requestId` is no longer in the cache |
 | `INTERNAL_ERROR` | 500 | Any unhandled error |
-| `BAD_REQUEST` | 400 | Not in the PRD table: `docType` or `lang` outside their enums, or a malformed explain body |
+| `BAD_REQUEST` | 400 | Not in the PRD table: `docType` or `lang` outside their enums, a malformed explain or message body, unknown message flag ids, or compare files without types |
 | `NOT_FOUND` | 404 | Not in the PRD table: unknown route |
 
 ## Rules and checklists
 
 - [src/rules/config.ts](src/rules/config.ts) holds every threshold and phrase list: `minConfidence` 0.4, `minNoticeDaysYearly` 30, the rent discretion phrases, the seller capacity phrases and so on. Tune rules here, not in the rule code.
-- [src/rules/tenancy.ts](src/rules/tenancy.ts) and [src/rules/sale.ts](src/rules/sale.ts) hold the 24 rules from PRD section 9.
+- [src/rules/tenancy.ts](src/rules/tenancy.ts) and [src/rules/sale.ts](src/rules/sale.ts) hold the 24 rules from PRD section 9. [src/rules/surveyPlan.ts](src/rules/surveyPlan.ts) (`V-*`) and [src/rules/authorityLetter.ts](src/rules/authorityLetter.ts) (`A-*`) hold 13 more for the compare-only types.
+- [src/rules/compare.ts](src/rules/compare.ts) holds the comparison engine and its matchers. Its tolerances (`areaTolerance`, `amountTolerance`, `locationOverlap`) are in the config.
 - [src/rules/flagCopy.ts](src/rules/flagCopy.ts) holds the static English title, explanation and question for each flag.
 - [src/rules/checklists.ts](src/rules/checklists.ts) holds the static checklists.
 
@@ -144,9 +178,11 @@ The Pidgin copy in the fixtures and the Pidgin error messages are written in pla
 
 ## Tests
 
-`npm test` runs 136 tests with no API key and no network access:
+`npm test` runs 217 tests with no API key and no network access:
 
 - **Rule engine**: each rule has a case that fires it and one that does not. PRD samples A to E return exactly their expected flags, and the clean sample returns none. Quotes are substrings of the extracted text.
+- **Comparison engine**: the name, location, plot size and amount matchers; match, mismatch and unverifiable (never a guessed match); the compare checklist; key-date checks.
+- **Compare and message**: a consistent sale, survey plan and authority letter; mismatches; one unreadable or bad file still answering 200; `files[]` spelling; `TOO_MANY_FILES`, `TOTAL_SIZE_EXCEEDED` and the other errors; explain for a comparison; messages from analyze and compare results, with drafts containing banned wording or phone numbers rejected, and the user's name never sent.
 - **API**: every error code; the validation order; PDF page limits; the explain step with the same flag ids in Pidgin; the static fallback when only explain fails; retry once, but not after a safety block; the request timeout; the rate limit with `Retry-After`; CORS; 10 concurrent analyses; and a check that no document text, names or file names appear in the logs.
 - **Meta client**: runs against a local stub of the Chat Completions endpoint. The tests check the `developer` prompt, base64 JPEG `image_url` parts, `reasoning_effort` and a strict `json_schema` (every schema is checked against the strict subset). They also check that content filters, refusals, empty replies, non-JSON, truncation, HTTP errors, 504s and timeouts each map to the right failure.
 - **Gemini client**: the real `@google/genai` SDK runs against a local stub server. The tests check that the request carries `inlineData` JPEG parts, `systemInstruction`, temperature 0, JSON mode and a `responseSchema`. They also check that blocks, empty replies, non-JSON, truncation, HTTP errors and timeouts each map to the right failure.
@@ -175,4 +211,5 @@ Logs are structured pino JSON and contain only the request id, document type, la
 | Extraction schema | Adds `authorityReference` (sale) and `blankWitnessLine` (both) | Needed to decide `S-SELLER-CAPACITY` and "one witness missing". `authorityReference` also appears in the response `fields`. |
 | `/api/explain` flags: `id, title, explanation` | Full flag objects (adds `severity`, `quote`, `missing`) | A superset, so the frontend can swap the flags in place |
 | Rate limit on analyze only | Also a looser limit on explain (60/hour) | Each explain call costs a model call |
+| `/api/explain` for a comparison: `documents[].flags` | Also returns `flags[]`, the same flags as one flat list | The frontend's schema reads a flat `flags` list |
 # readama-backend

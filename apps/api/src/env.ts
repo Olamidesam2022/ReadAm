@@ -24,10 +24,15 @@ const EnvSchema = z.object({
 
   RATE_LIMIT_PER_HOUR: positiveInt(10),
   EXPLAIN_RATE_LIMIT_PER_HOUR: positiveInt(60),
+  /** /api/compare runs up to 4 extractions per request, so it has its own, tighter limit. */
+  COMPARE_RATE_LIMIT_PER_HOUR: positiveInt(5),
+  MESSAGE_RATE_LIMIT_PER_HOUR: positiveInt(30),
   RESULT_TTL_SECONDS: positiveInt(600),
   RESULT_CACHE_MAX: positiveInt(500),
   MODEL_TIMEOUT_MS: positiveInt(25_000),
   REQUEST_TIMEOUT_MS: positiveInt(45_000),
+  /** Whole-request budget for /api/compare. The client waits 120 s after the upload. */
+  COMPARE_TIMEOUT_MS: positiveInt(100_000),
 
   /** Express "trust proxy" value. 1 = one proxy hop (Render, Railway). Use "false" when exposed directly. */
   TRUST_PROXY: z.string().trim().default('1'),

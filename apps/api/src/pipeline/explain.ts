@@ -4,6 +4,7 @@ import { fallbackExplanation, flagCopy } from '../rules/flagCopy.js';
 import type { FiredFlag } from '../rules/engine.js';
 import type {
   ChecklistItem,
+  KeyDate,
   ResponseFlag,
   SaleResponseFields,
   TenancyResponseFields,
@@ -17,9 +18,17 @@ import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './e
  * after two failures the static English copy is used. This step never fails the request.
  */
 
+type ExplainCommon = {
+  lang: Lang;
+  flags: FiredFlag[];
+  checklist: ChecklistItem[];
+  /** English labels. Absent when the extraction did not report dates. */
+  keyDates?: KeyDate[];
+};
+
 export type ExplainInput =
-  | { docType: 'tenancy'; lang: Lang; fields: TenancyResponseFields; flags: FiredFlag[]; checklist: ChecklistItem[] }
-  | { docType: 'sale'; lang: Lang; fields: SaleResponseFields; flags: FiredFlag[]; checklist: ChecklistItem[] };
+  | ({ docType: 'tenancy'; fields: TenancyResponseFields } & ExplainCommon)
+  | ({ docType: 'sale'; fields: SaleResponseFields } & ExplainCommon);
 
 export type ExplainResult = {
   /** The language the copy is actually in: 'en' when the fallback was used. */
@@ -27,11 +36,19 @@ export type ExplainResult = {
   summary: string;
   flags: ResponseFlag[];
   checklist: ChecklistItem[];
+  /** The input's key dates with labels in `lang`. Absent when the input had none. */
+  keyDates?: KeyDate[];
   usedFallback: boolean;
 };
 
-const BANNED = /\b(illegal|unlawful|invalid|null and void|void|legally binding|unenforceable)\b/i;
-const ENDS_WITH_QUESTION = /\?\s*["'”’)\]]*\s*$/;
+export const BANNED = /\b(illegal|unlawful|invalid|null and void|void|legally binding|unenforceable)\b/i;
+export const ENDS_WITH_QUESTION = /\?\s*["'”’)\]]*\s*$/;
+
+/** Whether `out` holds exactly the ids in `expected`, once each. */
+export function sameIds(out: readonly { id: string }[], expected: readonly { id: string }[]): boolean {
+  const ids = out.map((o) => o.id);
+  return new Set(ids).size === ids.length && ids.length === expected.length && expected.every((e) => ids.includes(e.id));
+}
 
 /** Checks the model kept to the rules: same flags, same checklist, cautious wording. Returns a failure reason or null. */
 export function postValidate(output: ExplainOutput, input: ExplainInput): string | null {
@@ -47,12 +64,15 @@ export function postValidate(output: ExplainOutput, input: ExplainInput): string
     return 'checklist_changed';
   }
 
+  if (input.keyDates && !sameIds(output.keyDates ?? [], input.keyDates)) return 'key_dates_changed';
+
   if (output.flags.some((f) => !ENDS_WITH_QUESTION.test(f.explanation))) return 'missing_question';
 
   const allText = [
     output.summary,
     ...output.flags.flatMap((f) => [f.title, f.explanation]),
     ...output.checklist.map((c) => c.text),
+    ...(output.keyDates ?? []).map((k) => k.label),
   ];
   if (allText.some((t) => BANNED.test(t))) return 'banned_wording';
 
@@ -83,6 +103,7 @@ function buildPayload(input: ExplainInput): string {
       missing: f.missing,
     })),
     checklist: input.checklist,
+    keyDates: (input.keyDates ?? []).map((k) => ({ id: k.id, label: k.label })),
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -90,7 +111,9 @@ function buildPayload(input: ExplainInput): string {
 function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResult, 'usedFallback' | 'lang'> {
   const byId = new Map(output.flags.map((f) => [f.id, f]));
   const textById = new Map(output.checklist.map((c) => [c.id, c.text]));
+  const labelById = new Map((output.keyDates ?? []).map((k) => [k.id, k.label.trim()]));
   return {
+    ...(input.keyDates ? { keyDates: input.keyDates.map((k) => ({ ...k, label: labelById.get(k.id) || k.label })) } : {}),
     summary: output.summary.trim(),
     // Severity, quote and missing always come from the rule engine, never from the model.
     flags: input.flags.map((f) => {
@@ -164,6 +187,7 @@ export function fallbackExplain(input: ExplainInput): ExplainResult {
       return { id: f.id, severity: f.severity, title, explanation, quote: f.quote, missing: f.missing };
     }),
     checklist: input.checklist.map((c) => ({ ...c })),
+    ...(input.keyDates ? { keyDates: input.keyDates.map((k) => ({ ...k })) } : {}),
     usedFallback: true,
   };
 }

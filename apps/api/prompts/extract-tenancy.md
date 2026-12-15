@@ -47,4 +47,17 @@ Each signature is `{ "present": boolean, "confidence": number }`. A signature, i
 - `signatures.witness`: true if at least one witness has signed.
 - `blankWitnessLine`: true if any witness signature line, box or section in the document is left empty (for example, the landlord's witness signed but the tenant's witness space is blank). False if there are no witness spaces or all are filled.
 
+## Step 5: key dates
+
+`keyDates` lists the dates the reader must act on or should know about. Always include the list; use `[]` if the document has no dates.
+
+Each entry is `{ "type", "label", "date", "rawText", "confidence" }`:
+- `type`: `rent_due` (when rent is due), `tenancy_end` (when the tenancy ends), `notice_deadline` (the last day to give notice), `document_date` (when the agreement was made or signed), or `other`.
+- `label`: a short English label, under 8 words, for example "Tenancy starts", "Tenancy ends", "Next rent due".
+- `rawText`: the exact words in the document that give the date, copied verbatim.
+- `date`: the date as `YYYY-MM-DD`, ONLY when the day, month and year are all certain. You may work out an end date or next rent date only when the document gives an exact start date and a whole term in years or months (for example, 1st January 2027 for one year ends 2027-12-31). Otherwise null. Never guess a missing day, month or year.
+- `confidence`: 0 to 1, how sure you are about the date.
+
+List each date once, at most 10. Do not invent dates that are not in the document.
+
 Return only the JSON object that matches the schema.

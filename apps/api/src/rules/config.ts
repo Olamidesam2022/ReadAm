@@ -60,6 +60,16 @@ export const rulesConfig = {
 
   /** S-PAYMENT-PARTIAL: wording that shows a part payment. */
   partPaymentPhrases: ['part payment', 'part-payment', 'deposit', 'balance', 'instalment', 'installment', 'initial payment'],
+
+  /** A-SALE-NOT-STATED: words (matched at word starts) showing an authority letter covers selling. */
+  saleAuthorityStems: ['sell', 'sale', 'sold', 'alienat', 'dispos', 'transfer', 'assign', 'convey'],
+
+  /** Comparisons: two plot sizes match when they differ by at most this fraction. */
+  areaTolerance: 0.05,
+  /** Comparisons: two amounts match when they differ by at most this fraction. */
+  amountTolerance: 0.01,
+  /** Comparisons: two locations match when at least this share of the shorter one's words appear in the other. */
+  locationOverlap: 0.5,
 } as const;
 
 export type RulesConfig = {
@@ -73,4 +83,8 @@ export type RulesConfig = {
   sellerCapacityPhrases: readonly string[];
   boundarySpecificHints: readonly string[];
   partPaymentPhrases: readonly string[];
+  saleAuthorityStems: readonly string[];
+  areaTolerance: number;
+  amountTolerance: number;
+  locationOverlap: number;
 };

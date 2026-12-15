@@ -153,6 +153,88 @@ export const flagCopy: Record<string, FlagCopy> = {
       'The document does not show the date it was made. The date matters when checking payments and ownership history.',
     question: 'Can we write the date on the document when it is signed?',
   },
+
+  // ---- Survey plan (compare only) ----
+  'V-OWNER-MISSING': {
+    title: 'Owner name is not on the survey plan',
+    explanation:
+      'We could not find the name of the person or family the land was surveyed for. Without it, it is hard to link the plan to the seller.',
+    question: 'Whose name is on the original survey plan, and how is that person connected to the seller?',
+  },
+  'V-PLAN-NUMBER-MISSING': {
+    title: 'Survey plan number is missing',
+    explanation:
+      "We could not find a plan number. The surveyor-general's office uses this number to look up the plan and check it.",
+    question: 'What is the survey plan number, and can I see the original plan?',
+  },
+  'V-SIZE-MISSING': {
+    title: 'Plot size is not on the survey plan',
+    explanation:
+      'We could not find the area of the land on the plan. The size is what you compare with the receipt or deed.',
+    question: 'What is the exact area of the land on the survey plan?',
+  },
+  'V-BEACONS-MISSING': {
+    title: 'Beacon numbers are not clear',
+    explanation:
+      'We could not read beacon numbers or coordinates. A surveyor uses them to find the exact boundaries of the plot on the ground.',
+    question: 'Can I get a clearer copy of the survey plan that shows the beacon numbers?',
+  },
+  'V-SIG-SURVEYOR': {
+    title: 'Surveyor signature or stamp is missing',
+    explanation:
+      'We could not see the signature or stamp of the surveyor who made the plan. That makes it harder to check who prepared it.',
+    question: 'Which surveyor prepared this plan, and can I see a signed and stamped copy?',
+  },
+  'V-NOT-LODGED': {
+    title: 'No sign the plan was lodged',
+    explanation:
+      "We could not see a stamp or note showing the plan was lodged or charted with the state surveyor-general's office. A charted plan is easier to check.",
+    question: "Has this plan been charted at the surveyor-general's office, and can I see the record?",
+  },
+
+  // ---- Power of attorney or family letter (compare only) ----
+  'A-GRANTOR-MISSING': {
+    title: 'It is not clear who gave the authority',
+    explanation:
+      'The letter does not clearly name the owner or family giving the authority. Without it, you cannot check that they own the land.',
+    question: 'Who exactly gave this authority, and can I meet them or see their own proof of ownership?',
+  },
+  'A-ATTORNEY-MISSING': {
+    title: 'The person given authority is not named',
+    explanation:
+      'The letter does not clearly name who may act for the owner or family. It should name the person you are dealing with.',
+    question: 'Can you show me where this letter names you as the person allowed to act?',
+  },
+  'A-PROPERTY-MISSING': {
+    title: 'The land is not named in the letter',
+    explanation:
+      'The letter does not say which land it covers. A letter that does not name the land is hard to link to this sale.',
+    question: 'Can the letter be updated to name this land, with its location and size?',
+  },
+  'A-SALE-NOT-STATED': {
+    title: 'Right to sell is not stated clearly',
+    explanation:
+      'The letter does not clearly say that the person may sell the land or receive payment. Letters that only say "act for" commonly cause disputes about sales.',
+    question: 'Can you show me a letter that says clearly that you may sell this land and receive payment?',
+  },
+  'A-SIG-GRANTOR': {
+    title: 'Owner or family signature is missing',
+    explanation:
+      'We could not see the signature of the owner or family members giving the authority. An unsigned letter is harder to rely on.',
+    question: 'Will the owner or the family head and principal members sign the letter in front of a witness?',
+  },
+  'A-WITNESS-MISSING': {
+    title: 'No witness name or signature',
+    explanation:
+      'The letter has no witness name or signature. A witness helps confirm who signed the letter and when.',
+    question: 'Can a witness sign the letter and write their name?',
+  },
+  'A-DATE-MISSING': {
+    title: 'Letter is not dated',
+    explanation:
+      'The letter does not show the date it was made. The date matters when checking that the authority was given before the sale.',
+    question: 'When was this letter signed, and can the date be written on it?',
+  },
 };
 
 /** Fallback explanation: the plain explanation followed by the question (every explanation ends with a question). */

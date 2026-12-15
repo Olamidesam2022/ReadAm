@@ -16,6 +16,15 @@ export const ExplainOutputSchema = z.object({
       text: z.string().trim().min(1).max(400),
     }),
   ),
+  /** Translated key-date labels: one per supplied key date, same ids. An empty list if none were supplied. */
+  keyDates: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string().trim().min(1).max(80),
+      }),
+    )
+    .optional(),
 });
 
 export type ExplainOutput = z.infer<typeof ExplainOutputSchema>;

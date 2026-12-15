@@ -3,14 +3,16 @@ import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import type { AppContext } from '../app.js';
 import { AppError, errorBody, langOrDefault, MESSAGES } from '../errors.js';
+import { explainCompare } from '../pipeline/compareExplain.js';
 import { explain } from '../pipeline/explain.js';
 import { Deadline, StepTimer } from '../pipeline/timeout.js';
 import { LangSchema } from '../schemas/fields.js';
-import type { ExplainResponse } from '../schemas/contract.js';
+import type { CompareExplainResponse, ExplainResponse } from '../schemas/contract.js';
 
 /**
  * POST /api/explain: JSON { requestId, lang }. Re-runs only the explain step on the cached
  * fields and fired flags (the language toggle, FR-10). 410 if the result has expired.
+ * Accepts a requestId from /api/analyze or /api/compare; the response shape follows the source.
  */
 
 const ExplainBody = z.object({
@@ -48,11 +50,32 @@ export function explainRouter(ctx: AppContext): Router {
 
     const log = logger.child({ requestId, route: 'explain' });
     const timer = new StepTimer();
-    const deadline = new Deadline(env.REQUEST_TIMEOUT_MS);
-    const explained = await explain(
-      { model, modelTimeoutMs: env.MODEL_TIMEOUT_MS, deadline, log },
-      { ...cached, lang },
-    );
+    const deps = { model, modelTimeoutMs: env.MODEL_TIMEOUT_MS, deadline: new Deadline(env.REQUEST_TIMEOUT_MS), log };
+
+    if (cached.docType === 'compare') {
+      const { flags: _all, docType: _kind, ...rest } = cached;
+      const explained = await explainCompare(deps, { ...rest, lang });
+      timer.mark('explain');
+      log.info(
+        { docType: 'compare', lang, steps: timer.steps, totalMs: timer.total(), outcome: explained.usedFallback ? 'ok_fallback' : 'ok' },
+        'explain finished',
+      );
+      const text = ({ id, title, explanation }: { id: string; title: string; explanation: string }) => ({ id, title, explanation });
+      const documents = explained.documents.map((d) => ({ index: d.index, flags: d.flags.map(text) }));
+      const body: CompareExplainResponse = {
+        requestId,
+        lang: explained.lang,
+        summary: explained.summary,
+        checklist: explained.checklist,
+        comparisons: explained.comparisons.map(text),
+        documents,
+        flags: documents.flatMap((d) => d.flags),
+      };
+      res.json(body);
+      return;
+    }
+
+    const explained = await explain(deps, { ...cached, lang });
     timer.mark('explain');
     log.info(
       { docType: cached.docType, lang, steps: timer.steps, totalMs: timer.total(), outcome: explained.usedFallback ? 'ok_fallback' : 'ok' },
@@ -65,6 +88,7 @@ export function explainRouter(ctx: AppContext): Router {
       summary: explained.summary,
       flags: explained.flags,
       checklist: explained.checklist,
+      ...(explained.keyDates ? { keyDates: explained.keyDates.map(({ id, label }) => ({ id, label })) } : {}),
     };
     res.json(body);
   });

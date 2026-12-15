@@ -8,13 +8,31 @@ import { ResultCache } from './cache.js';
 import { trustProxyValue, type Env } from './env.js';
 import { AppError, errorBody, MESSAGES, type Lang } from './errors.js';
 import type { ModelClient } from './llm/model.js';
+import type { CompareDocState } from './pipeline/compareExplain.js';
 import type { ExplainInput } from './pipeline/explain.js';
+import type { ComparisonResult } from './rules/compare.js';
+import type { FiredFlag } from './rules/engine.js';
+import type { ChecklistItem } from './schemas/contract.js';
 import { analyzeRouter } from './routes/analyze.js';
+import { compareRouter } from './routes/compare.js';
 import { explainRouter } from './routes/explain.js';
+import { messageRouter } from './routes/message.js';
 
-/** What /api/explain needs to re-run the explain step: fields, fired flags and checklist. Never images. */
+/**
+ * What /api/explain and /api/message need from an earlier result: fields, fired flags, checklist,
+ * key dates and comparison verdicts. Never images.
+ */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
-export type CachedResult = DistributiveOmit<ExplainInput, 'lang'>;
+export type SingleCachedResult = DistributiveOmit<ExplainInput, 'lang'>;
+export type CompareCachedResult = {
+  docType: 'compare';
+  /** Every document's flags in one list, ids prefixed with the document ("d0:..."). */
+  flags: FiredFlag[];
+  documents: CompareDocState[];
+  comparisons: ComparisonResult[];
+  checklist: ChecklistItem[];
+};
+export type CachedResult = SingleCachedResult | CompareCachedResult;
 
 export type AppContext = {
   env: Env;
@@ -75,7 +93,9 @@ export function createApp(ctx: AppContext): express.Express {
   });
 
   app.use(analyzeRouter(ctx));
+  app.use(compareRouter(ctx));
   app.use(explainRouter(ctx));
+  app.use(messageRouter(ctx));
 
   app.use((_req, res) => {
     res.status(404).json(errorBody('NOT_FOUND'));

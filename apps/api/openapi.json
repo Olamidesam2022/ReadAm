@@ -3,7 +3,7 @@
   "info": {
     "title": "ReadAm API",
     "version": "1.0.0",
-    "description": "Explains tenancy agreements and receipts of sale. AI extracts, rules decide, AI explains. Response shapes follow PRD section 7. Errors are { error: { code, message, retryable }, requestId? }."
+    "description": "Explains tenancy agreements and receipts of sale, compares 2 to 4 papers about the same property, and drafts messages to the other side. AI extracts, rules decide, AI explains. Response shapes follow PRD section 7. Errors are { error: { code, message, retryable }, requestId? }."
   },
   "servers": [
     {
@@ -1129,7 +1129,7 @@
         ],
         "operationId": "explain",
         "summary": "Re-explain a cached result in another language",
-        "description": "Re-runs only the explain step. Results are kept for 10 minutes after /api/analyze.",
+        "description": "Re-runs only the explain step. Accepts a requestId from /api/analyze (returns ExplainResponse, with translated keyDates labels when the result had key dates) or from /api/compare (returns CompareExplainResponse). Results are kept for RESULT_TTL_SECONDS (default 10 minutes).",
         "requestBody": {
           "required": true,
           "content": {
@@ -1176,7 +1176,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ExplainResponse"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ExplainResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CompareExplainResponse"
+                    }
+                  ]
                 },
                 "examples": {
                   "tenancyPcm": {
@@ -1389,6 +1396,478 @@
                         "message": "Too many requests don come. Abeg try again later.",
                         "retryable": true
                       }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/compare": {
+      "post": {
+        "tags": [
+          "ReadAm"
+        ],
+        "operationId": "compare",
+        "summary": "Compare 2 to 4 documents about the same property",
+        "description": "Repeated `files` and `docTypes` parts in the same order (`files[]` and `docTypes[]` also work), plus `lang`. Validation order: rate limit (429), more than 4 files (413 TOO_MANY_FILES), over 25 MB in total (413 TOTAL_SIZE_EXCEEDED), fewer than 2 files, a type per file and the enums (400). A file that cannot be read (type, size, pages, blur, wrong type) does not fail the request: that document gets an `error` and `fields: null`. Flag ids are prefixed with the document position (\"d0:S-SIG-SELLER\").",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "files",
+                  "docTypes",
+                  "lang"
+                ],
+                "properties": {
+                  "files": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "description": "JPG, PNG, HEIC/HEIF or PDF. Max 10 MB and 4 pages each, 25 MB in total."
+                  },
+                  "docTypes": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 4,
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "tenancy",
+                        "sale",
+                        "survey_plan",
+                        "authority_letter"
+                      ]
+                    },
+                    "description": "The nth type belongs to the nth file."
+                  },
+                  "lang": {
+                    "type": "string",
+                    "enum": [
+                      "en",
+                      "pcm"
+                    ],
+                    "example": "en"
+                  }
+                }
+              },
+              "encoding": {
+                "files": {
+                  "style": "form",
+                  "explode": true
+                },
+                "docTypes": {
+                  "style": "form",
+                  "explode": true
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Documents, comparisons, summary and checklist",
+            "headers": {
+              "X-Request-Id": {
+                "description": "The requestId of this request",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Fewer than 2 files, a missing type, or a value outside its enum",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "BAD_REQUEST": {
+                    "summary": "BAD_REQUEST (English)",
+                    "value": {
+                      "error": {
+                        "code": "BAD_REQUEST",
+                        "message": "Something in the request is not right. Choose a document type and language, then try again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "BAD_REQUEST_pcm": {
+                    "summary": "BAD_REQUEST (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "BAD_REQUEST",
+                        "message": "Something no correct for the request. Choose document type and language, then try again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "More than 4 files, or over 25 MB in total",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "TOO_MANY_FILES": {
+                    "summary": "TOO_MANY_FILES (English)",
+                    "value": {
+                      "error": {
+                        "code": "TOO_MANY_FILES",
+                        "message": "You can compare up to 4 documents at a time.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "TOO_MANY_FILES_pcm": {
+                    "summary": "TOO_MANY_FILES (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "TOO_MANY_FILES",
+                        "message": "You fit compare only 4 documents at once.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "TOTAL_SIZE_EXCEEDED": {
+                    "summary": "TOTAL_SIZE_EXCEEDED (English)",
+                    "value": {
+                      "error": {
+                        "code": "TOTAL_SIZE_EXCEEDED",
+                        "message": "These files are too large together. The limit is 25 MB in total.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "TOTAL_SIZE_EXCEEDED_pcm": {
+                    "summary": "TOTAL_SIZE_EXCEEDED (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "TOTAL_SIZE_EXCEEDED",
+                        "message": "All these files together too big. E no suppose pass 25 MB.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the hourly limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED (English)",
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "Too many requests. Please try again later.",
+                        "retryable": true
+                      }
+                    }
+                  },
+                  "RATE_LIMITED_pcm": {
+                    "summary": "RATE_LIMITED (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "Too many requests don come. Abeg try again later.",
+                        "retryable": true
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the limit resets",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unhandled error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "INTERNAL_ERROR": {
+                    "summary": "INTERNAL_ERROR (English)",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Something went wrong on our side. Please try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "INTERNAL_ERROR_pcm": {
+                    "summary": "INTERNAL_ERROR (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "INTERNAL_ERROR",
+                        "message": "Something spoil for our side. Abeg try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Every document failed on the model side, or the request timed out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MODEL_FAILURE": {
+                    "summary": "MODEL_FAILURE (English)",
+                    "value": {
+                      "error": {
+                        "code": "MODEL_FAILURE",
+                        "message": "Something went wrong on our side. Please try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "MODEL_FAILURE_pcm": {
+                    "summary": "MODEL_FAILURE (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "MODEL_FAILURE",
+                        "message": "Something spoil for our side. Abeg try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/message": {
+      "post": {
+        "tags": [
+          "ReadAm"
+        ],
+        "operationId": "message",
+        "summary": "Draft a message to the other side about chosen flags",
+        "description": "Accepts a requestId from /api/analyze or /api/compare. flagIds are flag ids from that result; for a comparison, comparison ids (such as \"cmp-plot-size\") work too. The text never accuses, never calls a clause illegal or invalid, and never contains phone numbers, email addresses or the user's name. `subject` is set only for email.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageRequest"
+              },
+              "example": {
+                "requestId": "{{requestId}}",
+                "flagIds": [
+                  "T-NOTICE-MISSING"
+                ],
+                "recipient": "landlord",
+                "channel": "whatsapp",
+                "tone": "polite",
+                "lang": "en"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The drafted message",
+            "headers": {
+              "X-Request-Id": {
+                "description": "The requestId of this request",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed body, empty flagIds, or a flag id not in that result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "BAD_REQUEST": {
+                    "summary": "BAD_REQUEST (English)",
+                    "value": {
+                      "error": {
+                        "code": "BAD_REQUEST",
+                        "message": "Something in the request is not right. Choose a document type and language, then try again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "BAD_REQUEST_pcm": {
+                    "summary": "BAD_REQUEST (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "BAD_REQUEST",
+                        "message": "Something no correct for the request. Choose document type and language, then try again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "requestId no longer held in memory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "REQUEST_EXPIRED": {
+                    "summary": "REQUEST_EXPIRED (English)",
+                    "value": {
+                      "error": {
+                        "code": "REQUEST_EXPIRED",
+                        "message": "This result has expired. Please upload the document again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "REQUEST_EXPIRED_pcm": {
+                    "summary": "REQUEST_EXPIRED (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "REQUEST_EXPIRED",
+                        "message": "This result don expire. Abeg upload the document again.",
+                        "retryable": false
+                      },
+                      "requestId": "mock-request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Over the hourly limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "summary": "RATE_LIMITED (English)",
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "Too many requests. Please try again later.",
+                        "retryable": true
+                      }
+                    }
+                  },
+                  "RATE_LIMITED_pcm": {
+                    "summary": "RATE_LIMITED (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "RATE_LIMITED",
+                        "message": "Too many requests don come. Abeg try again later.",
+                        "retryable": true
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The model failed twice",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                },
+                "examples": {
+                  "MODEL_FAILURE": {
+                    "summary": "MODEL_FAILURE (English)",
+                    "value": {
+                      "error": {
+                        "code": "MODEL_FAILURE",
+                        "message": "Something went wrong on our side. Please try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
+                    }
+                  },
+                  "MODEL_FAILURE_pcm": {
+                    "summary": "MODEL_FAILURE (Pidgin)",
+                    "value": {
+                      "error": {
+                        "code": "MODEL_FAILURE",
+                        "message": "Something spoil for our side. Abeg try again.",
+                        "retryable": true
+                      },
+                      "requestId": "mock-request"
                     }
                   }
                 }
@@ -1805,6 +2284,61 @@
                   "required": [
                     "id",
                     "text"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "keyDates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "rent_due",
+                        "tenancy_end",
+                        "notice_deadline",
+                        "payment_due",
+                        "document_date",
+                        "other"
+                      ]
+                    },
+                    "date": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rawText": {
+                      "type": "string"
+                    },
+                    "confidence": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "type",
+                    "date",
+                    "rawText",
+                    "confidence"
                   ],
                   "additionalProperties": false
                 }
@@ -2266,6 +2800,61 @@
                   "additionalProperties": false
                 }
               },
+              "keyDates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "rent_due",
+                        "tenancy_end",
+                        "notice_deadline",
+                        "payment_due",
+                        "document_date",
+                        "other"
+                      ]
+                    },
+                    "date": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "rawText": {
+                      "type": "string"
+                    },
+                    "confidence": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label",
+                    "type",
+                    "date",
+                    "rawText",
+                    "confidence"
+                  ],
+                  "additionalProperties": false
+                }
+              },
               "disclaimer": {
                 "type": "string"
               }
@@ -2364,6 +2953,27 @@
               ],
               "additionalProperties": false
             }
+          },
+          "keyDates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "id",
+                "label"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
@@ -2372,6 +2982,1851 @@
           "summary",
           "flags",
           "checklist"
+        ],
+        "additionalProperties": false
+      },
+      "CompareResponse": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pcm"
+            ]
+          },
+          "documents": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "docType": {
+                      "type": "string",
+                      "const": "tenancy"
+                    },
+                    "readQuality": {
+                      "type": "string",
+                      "enum": [
+                        "good",
+                        "poor"
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "landlord": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "tenant": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "property": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "rentAmount": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "rentFrequency": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "startDate": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "duration": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "noticePeriod": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "rentReviewClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "depositClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "repairsClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "documentDate": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "witnessName": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "signatures": {
+                              "type": "object",
+                              "properties": {
+                                "landlord": {
+                                  "type": "boolean"
+                                },
+                                "tenant": {
+                                  "type": "boolean"
+                                },
+                                "witness": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "landlord",
+                                "tenant",
+                                "witness"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "landlord",
+                            "tenant",
+                            "property",
+                            "rentAmount",
+                            "rentFrequency",
+                            "startDate",
+                            "duration",
+                            "noticePeriod",
+                            "rentReviewClause",
+                            "depositClause",
+                            "repairsClause",
+                            "documentDate",
+                            "witnessName",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "high",
+                              "medium",
+                              "low"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "quote": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "missing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "severity",
+                          "title",
+                          "explanation",
+                          "quote",
+                          "missing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "docType",
+                    "readQuality",
+                    "error",
+                    "fields",
+                    "flags"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "docType": {
+                      "type": "string",
+                      "const": "sale"
+                    },
+                    "readQuality": {
+                      "type": "string",
+                      "enum": [
+                        "good",
+                        "poor"
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "docKind": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "enum": [
+                                        "receipt",
+                                        "deed"
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "seller": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "buyer": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "sellerCapacity": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "authorityReference": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "property": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "plotSize": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "boundaryDescription": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "price": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "amountPaid": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "paymentTerms": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "titleReference": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "governorConsentMentioned": {
+                              "type": "boolean"
+                            },
+                            "documentDate": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "witnessName": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "signatures": {
+                              "type": "object",
+                              "properties": {
+                                "seller": {
+                                  "type": "boolean"
+                                },
+                                "buyer": {
+                                  "type": "boolean"
+                                },
+                                "witness": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "seller",
+                                "buyer",
+                                "witness"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "docKind",
+                            "seller",
+                            "buyer",
+                            "sellerCapacity",
+                            "authorityReference",
+                            "property",
+                            "plotSize",
+                            "boundaryDescription",
+                            "price",
+                            "amountPaid",
+                            "paymentTerms",
+                            "titleReference",
+                            "governorConsentMentioned",
+                            "documentDate",
+                            "witnessName",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "high",
+                              "medium",
+                              "low"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "quote": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "missing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "severity",
+                          "title",
+                          "explanation",
+                          "quote",
+                          "missing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "docType",
+                    "readQuality",
+                    "error",
+                    "fields",
+                    "flags"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "docType": {
+                      "type": "string",
+                      "const": "survey_plan"
+                    },
+                    "readQuality": {
+                      "type": "string",
+                      "enum": [
+                        "good",
+                        "poor"
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "ownerName": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "location": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "plotSize": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "planNumber": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "surveyorName": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "surveyDate": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "beaconNumbers": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "coordinates": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "lodgementStamp": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "signatures": {
+                              "type": "object",
+                              "properties": {
+                                "surveyor": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "surveyor"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "ownerName",
+                            "location",
+                            "plotSize",
+                            "planNumber",
+                            "surveyorName",
+                            "surveyDate",
+                            "beaconNumbers",
+                            "coordinates",
+                            "lodgementStamp",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "high",
+                              "medium",
+                              "low"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "quote": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "missing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "severity",
+                          "title",
+                          "explanation",
+                          "quote",
+                          "missing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "docType",
+                    "readQuality",
+                    "error",
+                    "fields",
+                    "flags"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "index": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "docType": {
+                      "type": "string",
+                      "const": "authority_letter"
+                    },
+                    "readQuality": {
+                      "type": "string",
+                      "enum": [
+                        "good",
+                        "poor"
+                      ]
+                    },
+                    "error": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "fields": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "grantor": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "attorney": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "property": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "powers": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "documentDate": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "expiry": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "witnessName": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "signatures": {
+                              "type": "object",
+                              "properties": {
+                                "grantor": {
+                                  "type": "boolean"
+                                },
+                                "attorney": {
+                                  "type": "boolean"
+                                },
+                                "witness": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "grantor",
+                                "attorney",
+                                "witness"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "grantor",
+                            "attorney",
+                            "property",
+                            "powers",
+                            "documentDate",
+                            "expiry",
+                            "witnessName",
+                            "signatures"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "flags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "high",
+                              "medium",
+                              "low"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "explanation": {
+                            "type": "string"
+                          },
+                          "quote": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "missing": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "severity",
+                          "title",
+                          "explanation",
+                          "quote",
+                          "missing"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "index",
+                    "docType",
+                    "readQuality",
+                    "error",
+                    "fields",
+                    "flags"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "field": {
+                  "type": "string"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "mismatch",
+                    "match",
+                    "unverifiable"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "explanation": {
+                  "type": "string"
+                },
+                "values": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "docIndex": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "quote": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "docIndex",
+                      "value",
+                      "quote"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "id",
+                "field",
+                "severity",
+                "status",
+                "title",
+                "explanation",
+                "values"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^C-\\d+$"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "disclaimer": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "requestId",
+          "lang",
+          "documents",
+          "comparisons",
+          "summary",
+          "checklist",
+          "disclaimer"
+        ],
+        "additionalProperties": false
+      },
+      "CompareExplainResponse": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pcm"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^C-\\d+$"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "text"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "comparisons": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "explanation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "explanation"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "documents": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "index": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "flags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "explanation": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title",
+                      "explanation"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "index",
+                "flags"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "explanation": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title",
+                "explanation"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "requestId",
+          "lang",
+          "summary",
+          "checklist",
+          "comparisons",
+          "documents",
+          "flags"
+        ],
+        "additionalProperties": false
+      },
+      "MessageRequest": {
+        "type": "object",
+        "properties": {
+          "requestId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9_-]+$"
+          },
+          "flagIds": {
+            "minItems": 1,
+            "maxItems": 30,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            }
+          },
+          "recipient": {
+            "type": "string",
+            "enum": [
+              "landlord",
+              "seller",
+              "agent",
+              "other"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp",
+              "sms",
+              "email"
+            ]
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "polite",
+              "firm"
+            ]
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "en",
+              "pcm"
+            ]
+          }
+        },
+        "required": [
+          "requestId",
+          "flagIds",
+          "recipient",
+          "channel",
+          "tone",
+          "lang"
+        ],
+        "additionalProperties": false
+      },
+      "MessageResponse": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "body": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "subject",
+          "body"
         ],
         "additionalProperties": false
       },
@@ -2393,6 +4848,8 @@
                   "FILE_TOO_LARGE",
                   "UNREADABLE_IMAGE",
                   "WRONG_DOC_TYPE",
+                  "TOO_MANY_FILES",
+                  "TOTAL_SIZE_EXCEEDED",
                   "RATE_LIMITED",
                   "MODEL_FAILURE",
                   "REQUEST_EXPIRED",

@@ -50,4 +50,17 @@ Each signature is `{ "present": boolean, "confidence": number }`. A signature, i
 - `signatures.witness`: true if at least one witness has signed.
 - `blankWitnessLine`: true if any witness signature line, box or section in the document is left empty (for example, the seller's witness signed but the buyer's witness space is blank). False if there are no witness spaces or all are filled.
 
+## Step 5: key dates
+
+`keyDates` lists the dates the reader must act on or should know about. Always include the list; use `[]` if the document has no dates.
+
+Each entry is `{ "type", "label", "date", "rawText", "confidence" }`:
+- `type`: `payment_due` (when a payment or the balance is due), `document_date` (when the document was made or signed), or `other`.
+- `label`: a short English label, under 8 words, for example "Balance due", "Date of sale".
+- `rawText`: the exact words in the document that give the date, copied verbatim.
+- `date`: the date as `YYYY-MM-DD`, ONLY when the day, month and year are all certain. Otherwise null. Never guess a missing day, month or year.
+- `confidence`: 0 to 1, how sure you are about the date.
+
+List each date once, at most 10. Do not invent dates that are not in the document.
+
 Return only the JSON object that matches the schema.

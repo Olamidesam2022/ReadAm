@@ -41,6 +41,24 @@ export const ERRORS = {
       pcm: 'This one no resemble the kind document wey you choose.',
     },
   },
+  /** /api/compare only: more than 4 files. */
+  TOO_MANY_FILES: {
+    status: 413,
+    retryable: false,
+    message: {
+      en: 'You can compare up to 4 documents at a time.',
+      pcm: 'You fit compare only 4 documents at once.',
+    },
+  },
+  /** /api/compare only: the files add up to more than 25 MB. */
+  TOTAL_SIZE_EXCEEDED: {
+    status: 413,
+    retryable: false,
+    message: {
+      en: 'These files are too large together. The limit is 25 MB in total.',
+      pcm: 'All these files together too big. E no suppose pass 25 MB.',
+    },
+  },
   RATE_LIMITED: {
     status: 429,
     retryable: true,
@@ -107,6 +125,14 @@ export const MESSAGES = {
   explainBody: {
     en: 'The request must include a requestId and a language (en or pcm).',
     pcm: 'The request suppose get requestId and language (en or pcm).',
+  },
+  compareBody: {
+    en: 'Send 2 to 4 files, each with a document type, and a language (en or pcm).',
+    pcm: 'Send 2 to 4 files, each one with document type, and language (en or pcm).',
+  },
+  messageBody: {
+    en: 'The request must include a requestId, at least one flag id from that result, a recipient, a channel, a tone and a language.',
+    pcm: 'The request suppose get requestId, at least one flag id from that result, recipient, channel, tone and language.',
   },
 } as const satisfies Record<string, Localized>;
 

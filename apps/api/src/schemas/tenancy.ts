@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
+import { ExtractedKeyDates } from './keyDates.js';
 
 /** Tenancy agreement extraction schema (backend tab section 5). */
 export const TenancyFieldsSchema = z.object({
@@ -30,6 +31,7 @@ export const TenancyExtractionSchema = z.object({
   readQuality: ReadQuality,
   looksLikeChosenType: z.boolean(),
   fields: TenancyFieldsSchema,
+  keyDates: ExtractedKeyDates,
 });
 
 export type TenancyFields = z.infer<typeof TenancyFieldsSchema>;

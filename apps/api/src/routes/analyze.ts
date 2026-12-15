@@ -5,6 +5,7 @@ import { AppError, errorBody, langOrDefault, MESSAGES } from '../errors.js';
 import type { AppContext } from '../app.js';
 import { explain, type ExplainInput } from '../pipeline/explain.js';
 import { extract } from '../pipeline/extract.js';
+import { toKeyDates } from '../pipeline/keyDates.js';
 import { normalise } from '../pipeline/normalise.js';
 import { Deadline, StepTimer, TimeoutError, withTimeout } from '../pipeline/timeout.js';
 import { validateAnalyzeFields, validateFile } from '../pipeline/validate.js';
@@ -88,6 +89,7 @@ export function analyzeRouter(ctx: AppContext): Router {
       timer.mark('extract');
 
       // 4. Evaluate with the rule engine.
+      const keyDates = toKeyDates(extraction.result.keyDates);
       let input: ExplainInput;
       if (extraction.docType === 'tenancy') {
         const flags = evaluate('tenancy', extraction.result.fields);
@@ -97,6 +99,7 @@ export function analyzeRouter(ctx: AppContext): Router {
           fields: toTenancyResponseFields(extraction.result.fields),
           flags,
           checklist: buildChecklist('tenancy', flags.map((f) => f.id)),
+          ...(keyDates ? { keyDates } : {}),
         };
       } else {
         const flags = evaluate('sale', extraction.result.fields);
@@ -106,6 +109,7 @@ export function analyzeRouter(ctx: AppContext): Router {
           fields: toSaleResponseFields(extraction.result.fields),
           flags,
           checklist: buildChecklist('sale', flags.map((f) => f.id)),
+          ...(keyDates ? { keyDates } : {}),
         };
       }
       timer.mark('evaluate');
@@ -123,6 +127,7 @@ export function analyzeRouter(ctx: AppContext): Router {
         summary: explained.summary,
         flags: explained.flags,
         checklist: explained.checklist,
+        ...(explained.keyDates ? { keyDates: explained.keyDates } : {}),
         disclaimer: DISCLAIMER,
       };
       return input.docType === 'tenancy'

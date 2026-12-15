@@ -1,5 +1,7 @@
+import type { AuthorityLetterExtraction, AuthorityLetterFields } from '../src/schemas/authorityLetter.js';
 import type { TextField } from '../src/schemas/fields.js';
 import type { SaleExtraction, SaleFields } from '../src/schemas/sale.js';
+import type { SurveyPlanExtraction, SurveyPlanFields } from '../src/schemas/surveyPlan.js';
 import type { TenancyExtraction, TenancyFields } from '../src/schemas/tenancy.js';
 
 /**
@@ -163,3 +165,47 @@ export const saleExtraction = (
   fields: SaleFields,
   readQuality: SaleExtraction['readQuality'] = 'good',
 ): SaleExtraction => ({ readQuality, looksLikeChosenType: true, fields });
+
+// ---- Survey plan and authority letter (compare only) ----
+
+/** A clean survey plan for the same plot as cleanSaleFields(). Fires no flags and matches it. */
+export function cleanSurveyPlanFields(): SurveyPlanFields {
+  return {
+    ownerName: t('Mr Edet Okon Ita', 'PLAN SHEWING LANDED PROPERTY OF MR EDET OKON ITA'),
+    location: t('Satellite Town, Calabar', 'AT SATELLITE TOWN, CALABAR MUNICIPALITY'),
+    plotSize: t('648.00 sq. metres', 'AREA = 648.00 SQ. METRES'),
+    planNumber: t('CR/4471/2025'),
+    surveyorName: t('Surv. Bassey Etim'),
+    surveyDate: t('12th January 2025'),
+    beaconNumbers: t('CR4471A, CR4471B, CR4471C, CR4471D'),
+    coordinates: none(),
+    lodgementStamp: t('Lodged at the Office of the Surveyor-General, Cross River State'),
+    signatures: { surveyor: sig() },
+  };
+}
+
+export const surveyPlanExtraction = (fields: SurveyPlanFields): SurveyPlanExtraction => ({
+  readQuality: 'good',
+  looksLikeChosenType: true,
+  fields,
+});
+
+/** A clean family authority letter naming the seller in cleanSaleFields(). Fires no flags. */
+export function cleanAuthorityLetterFields(): AuthorityLetterFields {
+  return {
+    grantor: t('The Ita Family', 'We, the Ita Family of Satellite Town'),
+    attorney: t('Mr Edet Okon Ita'),
+    property: t('Plot 12, Satellite Town, Calabar'),
+    powers: t('to sell, receive payment and sign all documents', 'is hereby authorised to sell, receive payment and sign all documents'),
+    documentDate: t('1st February 2027'),
+    expiry: none(),
+    witnessName: t('Mr Ekpo Asuquo'),
+    signatures: { grantor: sig(), attorney: sig(), witness: sig() },
+  };
+}
+
+export const authorityLetterExtraction = (fields: AuthorityLetterFields): AuthorityLetterExtraction => ({
+  readQuality: 'good',
+  looksLikeChosenType: true,
+  fields,
+});

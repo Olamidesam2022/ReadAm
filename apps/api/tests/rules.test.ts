@@ -4,10 +4,14 @@ import { rulesConfig } from '../src/rules/config.js';
 import { containsPhrase, evaluate, listRules } from '../src/rules/engine.js';
 import { flagCopy } from '../src/rules/flagCopy.js';
 import { parseAmount } from '../src/rules/sale.js';
+import type { AuthorityLetterFields } from '../src/schemas/authorityLetter.js';
 import type { SaleFields } from '../src/schemas/sale.js';
+import type { SurveyPlanFields } from '../src/schemas/surveyPlan.js';
 import type { TenancyFields } from '../src/schemas/tenancy.js';
 import {
+  cleanAuthorityLetterFields,
   cleanSaleFields,
+  cleanSurveyPlanFields,
   cleanTenancyFields,
   none,
   partialTenancyFields,
@@ -21,6 +25,8 @@ import {
 const ids = (flags: Array<{ id: string }>) => flags.map((f) => f.id);
 const tenancyIds = (f: TenancyFields) => ids(evaluate('tenancy', f));
 const saleIds = (f: SaleFields) => ids(evaluate('sale', f));
+const surveyIds = (f: SurveyPlanFields) => ids(evaluate('survey_plan', f));
+const letterIds = (f: AuthorityLetterFields) => ids(evaluate('authority_letter', f));
 
 describe('PRD demo samples (main tab section 12)', () => {
   it('A: no notice period, rent reviewed from time to time', () => {
@@ -139,12 +145,64 @@ const saleCases: Array<Case<SaleFields>> = [
   { id: 'S-DATE-MISSING', fire: (f) => ({ ...f, documentDate: none() }), noFire: (f) => f },
 ];
 
+const unsigned = { present: false, confidence: 0.9 };
+
+const surveyCases: Array<Case<SurveyPlanFields>> = [
+  { id: 'V-OWNER-MISSING', fire: (f) => ({ ...f, ownerName: none() }), noFire: (f) => f },
+  { id: 'V-PLAN-NUMBER-MISSING', fire: (f) => ({ ...f, planNumber: none() }), noFire: (f) => f },
+  { id: 'V-SIZE-MISSING', fire: (f) => ({ ...f, plotSize: t('648', '648', 0.2) }), noFire: (f) => f },
+  {
+    id: 'V-BEACONS-MISSING',
+    fire: (f) => ({ ...f, beaconNumbers: none(), coordinates: none() }),
+    noFire: (f) => ({ ...f, beaconNumbers: none(), coordinates: t('N 543210.12 E 345678.90') }),
+  },
+  { id: 'V-SIG-SURVEYOR', fire: (f) => ({ ...f, signatures: { surveyor: unsigned } }), noFire: (f) => f },
+  { id: 'V-NOT-LODGED', fire: (f) => ({ ...f, lodgementStamp: none() }), noFire: (f) => f },
+];
+
+const letterCases: Array<Case<AuthorityLetterFields>> = [
+  { id: 'A-GRANTOR-MISSING', fire: (f) => ({ ...f, grantor: none() }), noFire: (f) => f },
+  { id: 'A-ATTORNEY-MISSING', fire: (f) => ({ ...f, attorney: none() }), noFire: (f) => f },
+  { id: 'A-PROPERTY-MISSING', fire: (f) => ({ ...f, property: none() }), noFire: (f) => f },
+  {
+    id: 'A-SALE-NOT-STATED',
+    fire: (f) => ({ ...f, powers: t('to act for the family in all matters') }),
+    noFire: (f) => ({ ...f, powers: t('to alienate and transfer the land') }),
+  },
+  { id: 'A-SIG-GRANTOR', fire: (f) => ({ ...f, signatures: { ...f.signatures, grantor: unsigned } }), noFire: (f) => f },
+  { id: 'A-WITNESS-MISSING', fire: (f) => ({ ...f, witnessName: none() }), noFire: (f) => f },
+  { id: 'A-DATE-MISSING', fire: (f) => ({ ...f, documentDate: none() }), noFire: (f) => f },
+];
+
 describe('every rule fires and stays silent', () => {
-  it('covers every rule in the PRD tables', () => {
-    const covered = [...tenancyCases, ...saleCases].map((c) => c.id).sort();
+  it('covers every rule in the PRD tables and the compare-only types', () => {
+    const covered = [...tenancyCases, ...saleCases, ...surveyCases, ...letterCases].map((c) => c.id).sort();
     expect(covered).toEqual(listRules().map((r) => r.id).sort());
-    expect(listRules()).toHaveLength(24);
+    expect(listRules()).toHaveLength(37);
   });
+
+  it('clean survey plans and authority letters fire nothing', () => {
+    expect(surveyIds(cleanSurveyPlanFields())).toEqual([]);
+    expect(letterIds(cleanAuthorityLetterFields())).toEqual([]);
+  });
+
+  it('quotes the powers clause when an authority letter does not mention selling', () => {
+    const flags = evaluate('authority_letter', { ...cleanAuthorityLetterFields(), powers: t('to act for the family in all matters') });
+    expect(flags).toEqual([{ id: 'A-SALE-NOT-STATED', severity: 'high', quote: 'to act for the family in all matters', missing: false }]);
+  });
+
+  for (const c of surveyCases) {
+    it(c.id, () => {
+      expect(surveyIds(c.fire(cleanSurveyPlanFields()))).toContain(c.id);
+      expect(surveyIds(c.noFire(cleanSurveyPlanFields()))).not.toContain(c.id);
+    });
+  }
+  for (const c of letterCases) {
+    it(c.id, () => {
+      expect(letterIds(c.fire(cleanAuthorityLetterFields()))).toContain(c.id);
+      expect(letterIds(c.noFire(cleanAuthorityLetterFields()))).not.toContain(c.id);
+    });
+  }
 
   for (const c of tenancyCases) {
     it(c.id, () => {

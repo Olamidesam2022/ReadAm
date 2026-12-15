@@ -1,8 +1,12 @@
-import type { DocType, SignatureField, TextField } from '../schemas/fields.js';
+import type { AuthorityLetterFields } from '../schemas/authorityLetter.js';
+import type { CompareDocType, SignatureField, TextField } from '../schemas/fields.js';
 import type { SaleFields } from '../schemas/sale.js';
+import type { SurveyPlanFields } from '../schemas/surveyPlan.js';
 import type { TenancyFields } from '../schemas/tenancy.js';
+import { authorityLetterRules } from './authorityLetter.js';
 import { rulesConfig, type RulesConfig } from './config.js';
 import { saleRules } from './sale.js';
+import { surveyPlanRules } from './surveyPlan.js';
 import { tenancyRules } from './tenancy.js';
 
 /**
@@ -16,7 +20,7 @@ export type RuleHit = { quote: string | null; missing: boolean };
 export type Rule<F> = {
   id: string;
   severity: Severity;
-  docType: DocType;
+  docType: CompareDocType;
   test: (f: F, cfg: RulesConfig) => RuleHit | null;
 };
 
@@ -76,18 +80,27 @@ function extractedTexts(fields: object): string[] {
 
 // ---- evaluation ----
 
-export function evaluate(docType: 'tenancy', fields: TenancyFields, cfg?: RulesConfig): FiredFlag[];
-export function evaluate(docType: 'sale', fields: SaleFields, cfg?: RulesConfig): FiredFlag[];
-export function evaluate(docType: DocType, fields: TenancyFields | SaleFields, cfg?: RulesConfig): FiredFlag[];
-export function evaluate(
-  docType: DocType,
-  fields: TenancyFields | SaleFields,
+export type FieldsByDocType = {
+  tenancy: TenancyFields;
+  sale: SaleFields;
+  survey_plan: SurveyPlanFields;
+  authority_letter: AuthorityLetterFields;
+};
+
+const RULES: { [D in CompareDocType]: Array<Rule<FieldsByDocType[D]>> } = {
+  tenancy: tenancyRules,
+  sale: saleRules,
+  survey_plan: surveyPlanRules,
+  authority_letter: authorityLetterRules,
+};
+
+export function evaluate<D extends CompareDocType>(
+  docType: D,
+  fields: FieldsByDocType[D],
   cfg: RulesConfig = rulesConfig,
 ): FiredFlag[] {
-  const hits: Array<{ rule: { id: string; severity: Severity }; hit: RuleHit | null }> =
-    docType === 'tenancy'
-      ? tenancyRules.map((rule) => ({ rule, hit: rule.test(fields as TenancyFields, cfg) }))
-      : saleRules.map((rule) => ({ rule, hit: rule.test(fields as SaleFields, cfg) }));
+  const rules = RULES[docType] as Array<Rule<FieldsByDocType[D]>>;
+  const hits = rules.map((rule) => ({ rule, hit: rule.test(fields, cfg) }));
 
   const corpus = extractedTexts(fields);
   const fired: FiredFlag[] = [];
@@ -101,6 +114,10 @@ export function evaluate(
 }
 
 /** Every rule's id, severity and docType. A function, so the rule files can import helpers from here. */
-export function listRules(): Array<{ id: string; severity: Severity; docType: DocType }> {
-  return [...tenancyRules, ...saleRules].map(({ id, severity, docType }) => ({ id, severity, docType }));
+export function listRules(): Array<{ id: string; severity: Severity; docType: CompareDocType }> {
+  return [...tenancyRules, ...saleRules, ...surveyPlanRules, ...authorityLetterRules].map(({ id, severity, docType }) => ({
+    id,
+    severity,
+    docType,
+  }));
 }
