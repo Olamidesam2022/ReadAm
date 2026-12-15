@@ -1,0 +1,28 @@
+{
+  "requestId": "mock-clean-tenancy",
+  "lang": "pcm",
+  "summary": "You wan rent Flat 3, 22 Marian Road, Calabar from Mrs Grace Udo for N450,000 per annum. Di tenancy na for one (1) year, e go start 1st February 2027, and each side go give three (3) months' notice. We no see any big red flag. But still read every clause before you sign.",
+  "flags": [],
+  "checklist": [
+    {
+      "id": "C-1",
+      "text": "Ask landlord to show proof say na im get di house, or say dem give am power to rent am out."
+    },
+    {
+      "id": "C-2",
+      "text": "Make sure say di notice and rent-review terms dey written down."
+    },
+    {
+      "id": "C-3",
+      "text": "Collect receipt for every money wey you pay."
+    },
+    {
+      "id": "C-4",
+      "text": "Snap di signed agreement and keep one original copy."
+    },
+    {
+      "id": "C-5",
+      "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
+    }
+  ]
+}

@@ -1,0 +1,115 @@
+{
+  "requestId": "mock-flagged-tenancy",
+  "docType": "tenancy",
+  "lang": "en",
+  "readQuality": "good",
+  "fields": {
+    "landlord": {
+      "value": "Mr A. Okon",
+      "confidence": 0.92
+    },
+    "tenant": {
+      "value": "Ada Bassey",
+      "confidence": 0.9
+    },
+    "property": {
+      "value": "2-bedroom flat, 14 Ikot Ekpene Rd, Calabar",
+      "confidence": 0.88
+    },
+    "rentAmount": {
+      "value": "NGN 600,000 per year",
+      "confidence": 0.95
+    },
+    "rentFrequency": {
+      "value": "per year",
+      "confidence": 0.95
+    },
+    "startDate": {
+      "value": "1st January 2027",
+      "confidence": 0.92
+    },
+    "duration": {
+      "value": "1 year",
+      "confidence": 0.9
+    },
+    "noticePeriod": {
+      "value": null,
+      "confidence": 0
+    },
+    "rentReviewClause": {
+      "value": "rent may be reviewed by the Landlord from time to time",
+      "confidence": 0.92
+    },
+    "depositClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "repairsClause": {
+      "value": "The Landlord shall bear the cost of structural repairs; the Tenant shall bear minor repairs.",
+      "confidence": 0.92
+    },
+    "documentDate": {
+      "value": "15th December 2026",
+      "confidence": 0.92
+    },
+    "witnessName": {
+      "value": "Mr Effiong Etim",
+      "confidence": 0.92
+    },
+    "signatures": {
+      "landlord": true,
+      "tenant": true,
+      "witness": true
+    }
+  },
+  "summary": "You are renting a 2-bedroom flat at 14 Ikot Ekpene Rd, Calabar from Mr A. Okon for NGN 600,000 per year. The tenancy is for 1 year, starting 1st January 2027. There are 2 high-priority points to check before you sign.",
+  "flags": [
+    {
+      "id": "T-RENT-DISCRETION",
+      "severity": "high",
+      "title": "Landlord can raise rent at will",
+      "explanation": "This clause lets the landlord change the rent without your agreement. Rent changes that one side decides alone commonly cause disputes. Ask: \"Can we agree in writing how often rent can be reviewed and by how much?\"",
+      "quote": "rent may be reviewed by the Landlord from time to time",
+      "missing": false
+    },
+    {
+      "id": "T-NOTICE-MISSING",
+      "severity": "high",
+      "title": "No notice period stated",
+      "explanation": "The agreement does not say how much notice either side must give to end the tenancy. You could be asked to leave with very little warning. Ask: \"How much notice will each of us give before ending the tenancy, and can we put it in writing?\"",
+      "quote": null,
+      "missing": true
+    }
+  ],
+  "checklist": [
+    {
+      "id": "C-1",
+      "text": "Ask for the rent-review clause to say how often and by how much the rent can change."
+    },
+    {
+      "id": "C-2",
+      "text": "Ask for a written notice clause before you sign."
+    },
+    {
+      "id": "C-3",
+      "text": "Ask for the landlord's proof of ownership or authority to let the property."
+    },
+    {
+      "id": "C-4",
+      "text": "Get the notice and rent-review terms in writing."
+    },
+    {
+      "id": "C-5",
+      "text": "Get a receipt for every payment you make."
+    },
+    {
+      "id": "C-6",
+      "text": "Photograph the signed agreement and keep one original copy."
+    },
+    {
+      "id": "C-7",
+      "text": "Requirements differ between states, so confirm with your state land registry."
+    }
+  ],
+  "disclaimer": "This is information to help you ask better questions, not legal advice."
+}

@@ -1,0 +1,53 @@
+{
+  "requestId": "mock-flagged-tenancy",
+  "lang": "pcm",
+  "summary": "You wan rent 2-bedroom flat for 14 Ikot Ekpene Rd, Calabar from Mr A. Okon for NGN 600,000 per year. Di tenancy na for 1 year, e go start 1st January 2027. Two serious things dey wey you suppose check before you sign.",
+  "flags": [
+    {
+      "id": "T-RENT-DISCRETION",
+      "severity": "high",
+      "title": "Landlord fit raise rent anyhow",
+      "explanation": "Dis clause allow landlord change di rent anytime wey e like, without asking you. Dis kind thing dey cause wahala between landlord and tenant. Ask am: \"How often una go review di rent, by how much, and fit we write am down?\"",
+      "quote": "rent may be reviewed by the Landlord from time to time",
+      "missing": false
+    },
+    {
+      "id": "T-NOTICE-MISSING",
+      "severity": "high",
+      "title": "Notice period no dey",
+      "explanation": "Di agreement no talk how much notice each side go give before di tenancy end. Dem fit tell you make you comot with small warning. Ask am: \"How many months notice we go give each other, and fit we write am inside di agreement?\"",
+      "quote": null,
+      "missing": true
+    }
+  ],
+  "checklist": [
+    {
+      "id": "C-1",
+      "text": "Ask make di rent-review clause talk how often and by how much dem fit change di rent."
+    },
+    {
+      "id": "C-2",
+      "text": "Ask for notice clause wey dem write down before you sign."
+    },
+    {
+      "id": "C-3",
+      "text": "Ask landlord to show proof say na im get di house, or say dem give am power to rent am out."
+    },
+    {
+      "id": "C-4",
+      "text": "Make sure say di notice and rent-review terms dey written down."
+    },
+    {
+      "id": "C-5",
+      "text": "Collect receipt for every money wey you pay."
+    },
+    {
+      "id": "C-6",
+      "text": "Snap di signed agreement and keep one original copy."
+    },
+    {
+      "id": "C-7",
+      "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
+    }
+  ]
+}

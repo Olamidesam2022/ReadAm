@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "TOO_MANY_FILES",
+    "message": "You fit compare only 4 documents at once.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}

@@ -1,0 +1,381 @@
+{
+  "info": {
+    "name": "ReadAm API",
+    "description": "Health, analyze and explain endpoints. Set baseUrl to your deployment. Analyze saves requestId for the explain requests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "requestId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/health",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "health"
+          ]
+        },
+        "description": "Returns { status: \"ok\" }. Call on page load to wake a sleeping host."
+      }
+    },
+    {
+      "name": "Analyze tenancy (English)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) { pm.collectionVariables.set(\"requestId\", pm.response.json().requestId); }",
+              "pm.test(\"has requestId\", () => pm.expect(pm.response.json()).to.have.property(\"requestId\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "JPG, PNG, HEIC or PDF (max 10 MB, max 4 pages). Pick a file in Postman."
+            },
+            {
+              "key": "docType",
+              "value": "tenancy",
+              "type": "text",
+              "description": "tenancy | sale"
+            },
+            {
+              "key": "lang",
+              "value": "en",
+              "type": "text",
+              "description": "en | pcm"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/analyze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "analyze"
+          ]
+        },
+        "description": "Full result: fields, summary, flags, checklist, disclaimer."
+      }
+    },
+    {
+      "name": "Analyze sale (Pidgin)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code === 200) { pm.collectionVariables.set(\"requestId\", pm.response.json().requestId); }",
+              "pm.test(\"has requestId\", () => pm.expect(pm.response.json()).to.have.property(\"requestId\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [],
+              "description": "JPG, PNG, HEIC or PDF (max 10 MB, max 4 pages). Pick a file in Postman."
+            },
+            {
+              "key": "docType",
+              "value": "sale",
+              "type": "text",
+              "description": "tenancy | sale"
+            },
+            {
+              "key": "lang",
+              "value": "pcm",
+              "type": "text",
+              "description": "en | pcm"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/analyze",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "analyze"
+          ]
+        },
+        "description": "Receipt of sale or deed of assignment, explained in Nigerian Pidgin."
+      }
+    },
+    {
+      "name": "Explain in Pidgin (language toggle)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"lang\": \"pcm\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/explain",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "explain"
+          ]
+        },
+        "description": "Re-runs only the explain step on the cached result. Run an Analyze request first."
+      }
+    },
+    {
+      "name": "Explain in English",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requestId\": \"{{requestId}}\",\n  \"lang\": \"en\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/explain",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "explain"
+          ]
+        },
+        "description": "Switch back to English."
+      }
+    },
+    {
+      "name": "Errors",
+      "item": [
+        {
+          "name": "410 REQUEST_EXPIRED",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"expired-id\",\n  \"lang\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/explain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "explain"
+              ]
+            },
+            "description": "Unknown or expired requestId."
+          }
+        },
+        {
+          "name": "400 BAD_REQUEST (malformed body)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestId\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/explain",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "explain"
+              ]
+            },
+            "description": "lang is missing."
+          }
+        },
+        {
+          "name": "415 BAD_FILE_TYPE (choose a .txt or .docx file)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"requestId\", pm.response.json().requestId); }",
+                  "pm.test(\"has requestId\", () => pm.expect(pm.response.json()).to.have.property(\"requestId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPG, PNG, HEIC or PDF (max 10 MB, max 4 pages). Pick a file in Postman."
+                },
+                {
+                  "key": "docType",
+                  "value": "tenancy",
+                  "type": "text",
+                  "description": "tenancy | sale"
+                },
+                {
+                  "key": "lang",
+                  "value": "en",
+                  "type": "text",
+                  "description": "en | pcm"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analyze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "analyze"
+              ]
+            },
+            "description": "Pick a non-image, non-PDF file. Type is checked by content, not extension."
+          }
+        },
+        {
+          "name": "400 BAD_REQUEST (bad docType)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.collectionVariables.set(\"requestId\", pm.response.json().requestId); }",
+                  "pm.test(\"has requestId\", () => pm.expect(pm.response.json()).to.have.property(\"requestId\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [],
+                  "description": "JPG, PNG, HEIC or PDF (max 10 MB, max 4 pages). Pick a file in Postman."
+                },
+                {
+                  "key": "docType",
+                  "value": "survey",
+                  "type": "text",
+                  "description": "tenancy | sale"
+                },
+                {
+                  "key": "lang",
+                  "value": "en",
+                  "type": "text",
+                  "description": "en | pcm"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/analyze",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "analyze"
+              ]
+            },
+            "description": "docType outside tenancy | sale. Needs a valid image file attached."
+          }
+        }
+      ]
+    }
+  ]
+}
