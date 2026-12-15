@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "UNREADABLE_IMAGE",
+    "message": "The photo is too blurry to read. Please retake it.",
+    "retryable": true
+  },
+  "requestId": "mock-request"
+}

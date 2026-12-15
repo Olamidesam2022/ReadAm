@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "FILE_TOO_LARGE",
+    "message": "This PDF get too many pages. Upload document wey no pass 4 pages.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}

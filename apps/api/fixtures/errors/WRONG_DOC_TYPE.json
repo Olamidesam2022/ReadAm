@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "WRONG_DOC_TYPE",
+    "message": "This does not look like the document type you chose.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}

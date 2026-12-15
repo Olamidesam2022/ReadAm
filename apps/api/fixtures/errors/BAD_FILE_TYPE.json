@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "BAD_FILE_TYPE",
+    "message": "This file type is not supported. Use JPG, PNG or PDF.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}

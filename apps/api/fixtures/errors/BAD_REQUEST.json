@@ -1,0 +1,8 @@
+{
+  "error": {
+    "code": "BAD_REQUEST",
+    "message": "Something in the request is not right. Choose a document type and language, then try again.",
+    "retryable": false
+  },
+  "requestId": "mock-request"
+}
