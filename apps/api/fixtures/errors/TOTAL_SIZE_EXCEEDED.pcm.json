@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "TOTAL_SIZE_EXCEEDED",
-    "message": "All these files together too big. E no suppose pass 25 MB.",
-    "retryable": false
-  },
-  "requestId": "mock-request"
-}

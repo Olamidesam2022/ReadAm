@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "INTERNAL_ERROR",
-    "message": "Something went wrong on our side. Please try again.",
-    "retryable": true
-  },
-  "requestId": "mock-request"
-}

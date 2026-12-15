@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "MODEL_FAILURE",
-    "message": "Something went wrong on our side. Please try again.",
-    "retryable": true
-  },
-  "requestId": "mock-request"
-}

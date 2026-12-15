@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "UNREADABLE_IMAGE",
-    "message": "The picture no clear reach to read. Abeg snap am again.",
-    "retryable": true
-  },
-  "requestId": "mock-request"
-}
