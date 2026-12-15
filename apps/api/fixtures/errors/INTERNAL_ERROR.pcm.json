@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "INTERNAL_ERROR",
-    "message": "Something spoil for our side. Abeg try again.",
-    "retryable": true
-  },
-  "requestId": "mock-request"
-}

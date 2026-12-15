@@ -1,7 +1,0 @@
-{
-  "error": {
-    "code": "NOT_FOUND",
-    "message": "This address no dey.",
-    "retryable": false
-  }
-}

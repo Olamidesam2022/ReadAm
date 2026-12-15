@@ -73,11 +73,8 @@ const pwa = VitePWA({
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', 'VITE_');
-  // Dev only: forward /api to the local backend (apps/api), so VITE_API_BASE_URL can stay empty.
-  const apiProxyTarget = loadEnv(mode, '.', 'API_').API_PROXY_TARGET || 'http://localhost:8080';
   return {
     plugins: [react(), contentSecurityPolicy(env.VITE_API_BASE_URL ?? ''), pwa],
-    server: { proxy: { '/api': { target: apiProxyTarget, changeOrigin: true } } },
     // Optional parts of jsPDF that ReadAm never uses.
     resolve: { alias: Object.fromEntries(['html2canvas', 'dompurify', 'canvg'].map((name) => [name, EMPTY_MODULE])) },
     worker: { format: 'es' },

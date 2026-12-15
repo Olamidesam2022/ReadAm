@@ -1,8 +1,0 @@
-{
-  "error": {
-    "code": "TOTAL_SIZE_EXCEEDED",
-    "message": "These files are too large together. The limit is 25 MB in total.",
-    "retryable": false
-  },
-  "requestId": "mock-request"
-}
