@@ -11,7 +11,6 @@ interface SegmentedControlProps<T extends string> {
   disabled?: boolean;
 }
 
-/** A row of radio buttons drawn as one control. Arrow keys work as in any radio group. */
 export function SegmentedControl<T extends string>({ legend, hideLegend, name, options, value, onChange, disabled }: SegmentedControlProps<T>) {
   return (
     <fieldset disabled={disabled} className="min-w-0">

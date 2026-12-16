@@ -13,11 +13,9 @@ interface Stage {
 
 interface StageListProps {
   stages: readonly Stage[];
-  /** When the list rises into view, in ms after the screen appears. */
   delayMs?: number;
 }
 
-/** Rows rise in one after another; a row eases into its new colour when its step starts or ends. */
 export function StageList({ stages, delayMs = 0 }: StageListProps) {
   return (
     <ol className="card mt-4 divide-y divide-line overflow-hidden">
@@ -31,7 +29,6 @@ export function StageList({ stages, delayMs = 0 }: StageListProps) {
             status === 'active' ? 'bg-success-bg' : 'bg-surface',
           )}
         >
-          {/* Keyed by status, so a new icon (and its soft entrance) appears only when the step changes. */}
           <span key={status} className="inline-flex shrink-0">
             {status === 'done' ? (
               <CheckCircle2 aria-hidden="true" className="tick-in size-6 text-primary" />

@@ -1,12 +1,6 @@
 import multer from 'multer';
 import { AppError, MESSAGES, type ErrorCode, type Localized } from './errors.js';
 
-/**
- * Turns every multer (and busboy) upload error into an AppError with a specific message, and keeps the
- * multer code as `error.reason` in the JSON body so a client or log can tell the cases apart.
- * Error codes stay the ones the frontend already handles (FILE_TOO_LARGE, BAD_REQUEST, ...).
- */
-
 type Route = 'analyze' | 'compare';
 
 const FORM_LIMITS: Localized = {
@@ -65,6 +59,5 @@ export function uploadError(err: unknown, route: Route): AppError {
     }
     return make('BAD_REQUEST', MULTER_MESSAGES[reason] ?? FORM_LIMITS);
   }
-  // busboy: a body that is not valid multipart (no boundary, cut off, wrong content type).
   return new AppError('BAD_REQUEST', { reason: 'MALFORMED_MULTIPART', message: route === 'compare' ? MESSAGES.compareBody : NOT_A_FORM, cause: err });
 }

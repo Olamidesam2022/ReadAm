@@ -1,18 +1,11 @@
 import { cn } from '../lib/cn';
 
-// The ReadAm mark: a white R whose leg is a gold check, on a dark green rounded square.
-// Same shapes and colours as public/logo-mark.svg; keep the two in step.
 const GREEN = '#1f4d3a';
 const GOLD = '#e9b949';
 const WHITE = '#ffffff';
 
 interface LogoMarkProps {
-  /** Width and height in pixels. */
   size?: number;
-  /**
-   * Only when the mark stands alone, with no "ReadAm" text beside it: it is then announced as an image
-   * with this name. Without it, the mark is hidden from screen readers.
-   */
   label?: string;
   className?: string;
 }

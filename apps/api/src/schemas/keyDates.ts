@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Key dates the extraction model reads off a tenancy or sale document (/api/analyze `keyDates`).
- * The model gives an English label and the words on the paper; the server checks the date
- * and assigns ids. Labels are translated later, in the explain step.
- */
 export const KeyDateType = z.enum(['rent_due', 'tenancy_end', 'notice_deadline', 'payment_due', 'document_date', 'other']);
 
 export const ExtractedKeyDate = z.object({
@@ -18,7 +13,6 @@ export const ExtractedKeyDate = z.object({
   confidence: z.number().min(0).max(1),
 });
 
-/** Optional in the extraction: if the model leaves it out, the response leaves it out and the card is hidden. */
 export const ExtractedKeyDates = z
   .array(ExtractedKeyDate)
   .optional()

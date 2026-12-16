@@ -4,7 +4,6 @@ import { useI18n } from '../lib/i18n';
 import { SpeakableText } from '../speech/SpeakableText';
 import type { SpeechBlock } from '../speech/SpeechProvider';
 
-/** What "Listen to everything" reads first when the result has no major problems. */
 export function noMajorProblemsSpeech(title: string, body: string): SpeechBlock[] {
   return [
     { id: 'good-title', text: title },
@@ -13,16 +12,10 @@ export function noMajorProblemsSpeech(title: string, body: string): SpeechBlock[
 }
 
 interface NoMajorProblemsBannerProps {
-  /** How many low or medium flags are still listed below. */
   remaining: number;
-  /** Goes to the first of them. */
   onJump: () => void;
 }
 
-/**
- * The positive state at the top of a result. Wording rule: it says what we found, never that the
- * document is safe to sign or legally approved. The disclaimer bar stays on screen with it.
- */
 export function NoMajorProblemsBanner({ remaining, onJump }: NoMajorProblemsBannerProps) {
   const { t } = useI18n();
   const titleId = useId();

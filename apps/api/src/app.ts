@@ -18,15 +18,10 @@ import { compareRouter } from './routes/compare.js';
 import { explainRouter } from './routes/explain.js';
 import { messageRouter } from './routes/message.js';
 
-/**
- * What /api/explain and /api/message need from an earlier result: fields, fired flags, checklist,
- * key dates and comparison verdicts. Never images.
- */
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 export type SingleCachedResult = DistributiveOmit<ExplainInput, 'lang'>;
 export type CompareCachedResult = {
   docType: 'compare';
-  /** Every document's flags in one list, ids prefixed with the document ("d0:..."). */
   flags: FiredFlag[];
   documents: CompareDocState[];
   comparisons: ComparisonResult[];
@@ -56,7 +51,6 @@ export function createApp(ctx: AppContext): express.Express {
     pinoHttp({
       logger,
       genReqId: () => nanoid(12),
-      // Method, path and status only: no headers, no query, no body.
       serializers: {
         req: (req: { method?: string; url?: string; id?: unknown }) => ({
           id: req.id,
@@ -86,7 +80,6 @@ export function createApp(ctx: AppContext): express.Express {
     res.json({ status: 'ok' });
   });
 
-  // Results are personal: never let a browser or proxy cache them.
   app.use('/api', (_req, res, next) => {
     res.setHeader('Cache-Control', 'no-store');
     next();
@@ -109,7 +102,6 @@ export function createApp(ctx: AppContext): express.Express {
     if (err instanceof AppError) {
       appError = err;
     } else if (typeof err === 'object' && err !== null && 'type' in err && typeof err.type === 'string' && err.type.startsWith('entity.')) {
-      // body-parser: malformed JSON, too large, wrong encoding.
       appError = new AppError('BAD_REQUEST', { message: MESSAGES.explainBody });
     } else {
       appError = new AppError('INTERNAL_ERROR');

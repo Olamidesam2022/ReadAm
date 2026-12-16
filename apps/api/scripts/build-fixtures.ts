@@ -3,7 +3,6 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildFixtures, errorStatuses } from './fixtureData.js';
 
-/** Writes fixtures/ for the frontend mock API. Run with `npm run fixtures`. */
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
 rmSync(root, { recursive: true, force: true });
 

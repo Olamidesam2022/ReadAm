@@ -3,7 +3,6 @@ import { useI18n } from '../lib/i18n';
 import { GUIDE_HREF } from '../lib/routes';
 import { InstallButton } from './InstallButton';
 
-/** `newTab` keeps an upload or a result in this tab, because it only lives in this page's memory. */
 export function GuideLink({ newTab = false }: { newTab?: boolean }) {
   const { t } = useI18n();
   return (

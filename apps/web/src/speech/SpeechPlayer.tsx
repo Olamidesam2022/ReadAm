@@ -7,7 +7,6 @@ import { cn } from '../lib/cn';
 import { useI18n } from '../lib/i18n';
 import { SPEECH_RATES, useSpeech } from './SpeechProvider';
 
-/** The bar shown while something is being read. It sits just above the disclaimer. */
 export default function SpeechPlayer() {
   const { t, lang } = useI18n();
   const speech = useSpeech();
@@ -17,7 +16,6 @@ export default function SpeechPlayer() {
 
   useEffect(() => setSlot(document.getElementById(PLAYER_SLOT_ID)), []);
 
-  // If the bar goes away while it has focus, do not drop the keyboard user at the top of the page.
   const hadFocus = useRef(false);
   useEffect(() => {
     if (open || !hadFocus.current) return;

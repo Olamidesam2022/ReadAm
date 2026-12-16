@@ -9,12 +9,6 @@ import { Deadline, StepTimer } from '../pipeline/timeout.js';
 import { LangSchema } from '../schemas/fields.js';
 import type { CompareExplainResponse, ExplainResponse } from '../schemas/contract.js';
 
-/**
- * POST /api/explain: JSON { requestId, lang }. Re-runs only the explain step on the cached
- * fields and fired flags (the language toggle, FR-10). 410 if the result has expired.
- * Accepts a requestId from /api/analyze or /api/compare; the response shape follows the source.
- */
-
 const ExplainBody = z.object({
   requestId: z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/),
   lang: LangSchema,
@@ -24,7 +18,6 @@ export function explainRouter(ctx: AppContext): Router {
   const router = Router();
   const { env, model, cache, logger } = ctx;
 
-  // Not in the PRD: a looser limit, because each call still costs a model call.
   const limiter = rateLimit({
     windowMs: 60 * 60 * 1000,
     limit: env.EXPLAIN_RATE_LIMIT_PER_HOUR,

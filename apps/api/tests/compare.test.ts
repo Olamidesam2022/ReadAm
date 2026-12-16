@@ -24,7 +24,7 @@ describe('name matching', () => {
   ])('%s matches %s', (a, b) => expect(compareNames(a, b)).toBe('match'));
 
   it.each([
-    ['Mr E. Okon', 'Okon Estate Ltd'], // a person never matches a company
+    ['Mr E. Okon', 'Okon Estate Ltd'],
     ['Grace Udo', 'Grace Effiong'],
     ['Edet Okon', 'Bassey Etim'],
   ])('%s does not match %s', (a, b) => expect(compareNames(a, b)).toBe('mismatch'));
@@ -92,7 +92,6 @@ describe('compareDocuments', () => {
       ['cmp-plot-size', 'match'],
     ]);
     expect(results.every((r) => r.severity === 'low')).toBe(true);
-    // Values list every document, null where the type does not hold the detail.
     expect(results.find((r) => r.id === 'cmp-plot-size')?.values).toEqual([
       { docIndex: 0, value: '648 square metres', quote: '648 square metres' },
       { docIndex: 1, value: '648.00 sq. metres', quote: 'AREA = 648.00 SQ. METRES' },

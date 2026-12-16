@@ -3,7 +3,6 @@ import regularUrl from '../assets/fonts/Inter-Regular.subset.ttf?url';
 import semiBoldUrl from '../assets/fonts/Inter-SemiBold.subset.ttf?url';
 import type { SummaryDoc } from './summaryDoc';
 
-// All sizes are in millimetres on A4, except font sizes, which are in points.
 const PAGE = { width: 210, height: 297 };
 const MARGIN = { left: 18, right: 18, top: 18, bottom: 24 };
 const WIDTH = PAGE.width - MARGIN.left - MARGIN.right;
@@ -12,7 +11,7 @@ const PT_TO_MM = 25.4 / 72;
 const LINE = 1.45;
 
 const INK = 20;
-const SOFT = 80; // still dark enough to read on a black-and-white printer
+const SOFT = 80;
 const RULE = 150;
 
 type Weight = 'normal' | 'bold';
@@ -39,7 +38,6 @@ export function loadFonts(): Promise<[string, string]> {
   return fonts;
 }
 
-/** Writes down the page and starts a new one when it runs out of room. */
 class Writer {
   y = MARGIN.top;
 
@@ -60,7 +58,6 @@ class Writer {
     return size * PT_TO_MM * LINE;
   }
 
-  /** Moves to a new page unless `height` fits. Blocks taller than a page simply flow. */
   ensure(height: number) {
     if (this.y + height > BOTTOM && this.y > MARGIN.top) this.newPage();
   }
@@ -86,7 +83,6 @@ class Writer {
     this.doc.line(MARGIN.left, this.y, PAGE.width - MARGIN.right, this.y);
   }
 
-  /** `keep` is how much of what follows must stay on the same page as the heading. */
   heading(text: string, keep = 18) {
     this.y += 5;
     const lines = this.lines(text, WIDTH, 13, 'bold');
@@ -122,7 +118,6 @@ class Writer {
   }
 }
 
-/** A box with a dark edge, so the level stands out without any colour. */
 function writeRisk(w: Writer, risk: SummaryDoc['risk']) {
   const pad = 4;
   const x = MARGIN.left + pad;
@@ -205,7 +200,6 @@ export async function buildPdf(content: SummaryDoc): Promise<Blob> {
   pdf.addFont('Inter-Regular.ttf', 'Inter', 'normal');
   pdf.addFileToVFS('Inter-SemiBold.ttf', semiBold);
   pdf.addFont('Inter-SemiBold.ttf', 'Inter', 'bold');
-  // No names in the file's properties either.
   pdf.setProperties({ title: `ReadAm: ${content.title}`, creator: 'ReadAm' });
 
   const w = new Writer(pdf);

@@ -2,16 +2,6 @@ import type { CompareDocType, DocType } from '../schemas/fields.js';
 import type { ChecklistItem } from '../schemas/contract.js';
 import { baseFlagId } from './flagIds.js';
 
-/**
- * Static "verify before you pay" checklists (PRD section 9). The list is built from:
- * 1. items linked to fired flags, in flag order,
- * 2. the base items for the document type,
- * 3. for land documents only (sale, survey plan, authority letter), a closing line that ends with
- *    "confirm with your state land registry". A tenancy has nothing to confirm at a land registry.
- * Ids are C-1, C-2 ... in that final order. Items are built in English; the explain step rewrites them
- * in the requested language, and `translateChecklist` gives the static Pidgin copy for the fallback.
- */
-
 type L = { en: string; pcm: string };
 
 export const REGISTRY_ITEM: L = {
@@ -20,7 +10,6 @@ export const REGISTRY_ITEM: L = {
 };
 export const REGISTRY_LINE = REGISTRY_ITEM.en;
 
-/** Document types whose checklist ends with the land registry line. */
 const LAND_TYPES = new Set<CompareDocType>(['sale', 'survey_plan', 'authority_letter']);
 export const needsRegistryLine = (docTypes: readonly CompareDocType[]): boolean => docTypes.some((t) => LAND_TYPES.has(t));
 
@@ -186,7 +175,6 @@ export function buildChecklist(docType: DocType, firedFlagIds: readonly string[]
   return texts.map((text, i) => ({ id: `C-${i + 1}`, text }));
 }
 
-/** Checklist items for details that do not match in a comparison, keyed by comparison id. */
 const mismatchItems: Record<string, L> = {
   'cmp-seller': {
     en: 'Ask the other party to explain, in writing, why the names on the documents are different.',
@@ -230,11 +218,6 @@ const compareBaseItems: L[] = [
   },
 ];
 
-/**
- * The checklist for /api/compare: items for mismatched details, then items linked to every
- * document's fired flags (ids may carry a "d0:" prefix), then the base items, and the registry line
- * when at least one document is about land.
- */
 export function buildCompareChecklist(
   mismatchIds: readonly string[],
   firedFlagIds: readonly string[],
@@ -257,11 +240,9 @@ const PCM_BY_EN = new Map<string, string>(
   ),
 );
 
-/** The static copy of a checklist item in `lang`. Unknown text is returned unchanged. */
 export function translateChecklist(text: string, lang: 'en' | 'pcm'): string {
   return lang === 'pcm' ? (PCM_BY_EN.get(text) ?? text) : text;
 }
 
-/** Whether every item has static copy in `lang`. */
 export const checklistHasStaticCopy = (items: readonly ChecklistItem[], lang: 'en' | 'pcm'): boolean =>
   lang === 'en' || items.every((c) => PCM_BY_EN.has(c.text));

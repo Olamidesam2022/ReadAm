@@ -4,11 +4,6 @@ import type { FileErrorCode, PreparedFile } from '../lib/files';
 import { explanationOf } from '../lib/results';
 import type { RequestAction } from './useRequestRunner';
 
-/**
- * The upload-to-result flow as one reducer: idle, ready, uploading, processing, success or error.
- * SUBMIT only works from `ready`, and responses carrying a stale token are ignored.
- */
-
 export type Phase = 'idle' | 'ready' | 'uploading' | 'processing' | 'success' | 'error';
 
 export type FlowErrorKind = 'unreadable' | 'wrong_doc' | 'rate_limited' | 'server' | 'expired' | 'timeout' | 'network';
@@ -17,9 +12,7 @@ export interface FlowError {
   kind: FlowErrorKind;
   retryAfterSec: number | null;
   at: number;
-  /** "server": the id of the failed request, shown as a reference. */
   requestId?: string | null;
-  /** "rate_limited": how many checks are allowed per hour, when the server says. */
   limit?: number | null;
 }
 
@@ -35,9 +28,7 @@ export type FocusTarget = 'docType' | 'dropzone' | 'analyse' | 'headline' | null
 export interface FlowState {
   phase: Phase;
   docType: DocType | null;
-  /** What is uploaded: one file, or several page photos put together as one PDF. */
   file: PreparedFile | null;
-  /** The page photos behind `file` when there is more than one; otherwise just `file`. */
   pages: PreparedFile[];
   preparingFile: boolean;
   fileError: FileErrorCode | null;
@@ -78,9 +69,7 @@ export type FlowAction =
   | { type: 'FILE_PREPARING' }
   | { type: 'FILE_ACCEPTED'; file: PreparedFile }
   | { type: 'FILE_REJECTED'; code: FileErrorCode }
-  /** Several page photos, now one PDF. */
   | { type: 'PAGES_COMBINED'; pages: PreparedFile[]; file: PreparedFile }
-  /** An extra page could not be added. The pages already there stay. */
   | { type: 'PAGE_REJECTED'; code: FileErrorCode }
   | { type: 'FILE_REMOVED' }
   | { type: 'SUBMIT'; now: number }
@@ -115,7 +104,7 @@ export function failureToError(failure: ApiFailure, now: number): FlowError | nu
       return { kind: 'server', ...base, requestId: failure.requestId ?? null };
     case 'rate_limited':
       return { kind: 'rate_limited', retryAfterSec: failure.retryAfterSec, at: now, limit: failure.limit ?? null };
-    case 'compare_limit': // only /api/compare sends these
+    case 'compare_limit':
       return { kind: 'server', ...base };
     case 'file':
     case 'aborted':
@@ -147,7 +136,6 @@ export function flowReducer(state: FlowState, action: FlowAction): FlowState {
 
     case 'FILE_REJECTED':
       if (!EDITABLE.has(state.phase)) return state;
-      // The camera-denied message is shown while the user picks a file, so the old file stays.
       return settle({
         ...state,
         file: action.code === 'camera' ? state.file : null,

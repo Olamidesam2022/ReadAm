@@ -19,14 +19,6 @@ import {
   type AnalyzeResponse,
 } from '../schemas/contract.js';
 
-/**
- * POST /api/analyze: multipart { file, docType, lang } -> the full result (PRD main section 7).
- * The real limit is MAX_FILE_MB (10 MB) and 4 PDF pages, checked in validate.ts. The upload is
- * accepted up to 12 MB so the magic-byte check can run before the size check, in the order the
- * backend tab requires. 10 MB fits a phone photo (a 12 MP JPEG is about 2 to 6 MB, a HEIC about
- * half that, and the web app shrinks photos to about 2 MB first) and a 4-page scanned PDF.
- * Form limits: one file, 2 short text fields (docType, lang) with room to spare.
- */
 export const UPLOAD_HARD_LIMIT = MAX_FILE_BYTES + 2 * 1024 * 1024;
 
 const upload = multer({
@@ -71,24 +63,20 @@ export function analyzeRouter(ctx: AppContext): Router {
     let docTypeForLog: string | undefined;
 
     const run = async (): Promise<AnalyzeResponse> => {
-      // 1. Validate, in the required order.
       let validated: Awaited<ReturnType<typeof validateFile>> | null = await validateFile(req.file);
       const { docType, lang } = validateAnalyzeFields(body);
       docTypeForLog = docType;
-      delete req.file; // drop our reference to the upload
+      delete req.file;
       timer.mark('validate');
 
-      // 2. Normalise to JPEG pages.
       let pages: Buffer[] | null = await normalise(validated, { blurThreshold: env.BLUR_THRESHOLD });
       validated = null;
       timer.mark('normalise');
 
-      // 3. Extract. Images are released as soon as extraction ends.
       const extraction = await extract(deps, docType, pages);
       pages = null;
       timer.mark('extract');
 
-      // 4. Evaluate with the rule engine.
       const keyDates = toKeyDates(extraction.result.keyDates);
       let input: ExplainInput;
       if (extraction.docType === 'tenancy') {
@@ -114,12 +102,10 @@ export function analyzeRouter(ctx: AppContext): Router {
       }
       timer.mark('evaluate');
 
-      // 5. Explain (falls back to static English copy, never fails the request).
       const explained = await explain(deps, input);
       timer.mark('explain');
       if (explained.usedFallback) outcome = 'ok_fallback';
 
-      // 6. Cache fields and fired flags (never images) for /api/explain, then respond.
       cache.set(requestId, input);
 
       const readQuality = extraction.result.readQuality === 'poor' ? ('poor' as const) : ('good' as const);

@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import type { SummaryDoc } from './summaryDoc';
 
-/** The lawyer summary as a plain page. Only visible on paper: see `.print-root` in index.css. */
 export function PrintSummary({ content, onDone }: { content: SummaryDoc; onDone: () => void }) {
   useEffect(() => {
     window.addEventListener('afterprint', onDone);

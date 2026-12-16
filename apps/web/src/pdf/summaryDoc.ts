@@ -7,11 +7,9 @@ import { describeRisk } from '../lib/risk';
 
 export const NOTES_MAX = 500;
 
-/** Everything in the lawyer summary, already in words. The PDF and the printed page both use this. */
 export interface SummaryDoc {
   title: string;
   meta: Array<{ label: string; value: string }>;
-  /** The overall risk level, in a box at the top. */
   risk: { title: string; reason: string; next: string };
   summary: { heading: string; text: string };
   details: { heading: string; rows: Array<{ label: string; value: string }> };

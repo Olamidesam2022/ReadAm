@@ -7,11 +7,6 @@ import { ExplainOutputSchema } from '../src/schemas/explainOutput.js';
 import { SaleExtractionSchema } from '../src/schemas/sale.js';
 import { TenancyExtractionSchema } from '../src/schemas/tenancy.js';
 
-/**
- * Runs the real @google/genai SDK against a local stub of the Gemini REST API, to check the request
- * we send and how every kind of failure is mapped.
- */
-
 type Mode = 'ok' | 'blocked_prompt' | 'blocked_finish' | 'empty' | 'not_json' | 'error_500' | 'slow' | 'max_tokens';
 let mode: Mode = 'ok';
 let lastBody: Record<string, any> | undefined;
@@ -76,7 +71,6 @@ async function expectModelError(promise: Promise<unknown>, kind: string) {
   );
   expect(err).toBeInstanceOf(ModelError);
   expect((err as ModelError).kind).toBe(kind);
-  // The error never carries the model's or the document's text.
   expect((err as Error).message).not.toMatch(/Ada|Sure/);
 }
 
@@ -119,7 +113,6 @@ describe('Zod -> Gemini responseSchema', () => {
     const s = toGeminiSchema(TenancyExtractionSchema);
     expect(s.type).toBe('OBJECT');
     expect(s.propertyOrdering).toEqual(['readQuality', 'looksLikeChosenType', 'fields', 'keyDates']);
-    // keyDates is optional: the model may leave it out, and then the Key dates card is hidden.
     expect(s.required).toEqual(['readQuality', 'looksLikeChosenType', 'fields']);
     expect(s.properties?.keyDates?.items?.properties?.type?.enum).toContain('tenancy_end');
     expect(s.properties?.readQuality).toMatchObject({ type: 'STRING', enum: ['good', 'poor', 'unreadable'] });

@@ -3,14 +3,11 @@ import { createHandlerBoundToURL, matchPrecache, precacheAndRoute, type Precache
 import { NavigationRoute, registerRoute, setCatchHandler } from 'workbox-routing';
 import { CacheFirst, NetworkOnly } from 'workbox-strategies';
 
-/** Production-only service worker: caches the app itself, never /api, uploads or results. */
 declare const self: ServiceWorkerGlobalScope & { __WB_MANIFEST: Array<PrecacheEntry | string> };
 
-// vite-plugin-pwa replaces this with the list of files in the build. See `injectManifest` in vite.config.ts.
 const FILES = self.__WB_MANIFEST;
 const BASE = new URL(self.registration.scope).pathname;
 
-// A short name for this exact set of files, so every release has its own caches.
 const VERSION = (
   [...JSON.stringify(FILES)].reduce((hash, char) => (Math.imul(hash, 31) + char.charCodeAt(0)) | 0, 7) >>> 0
 ).toString(36);
@@ -19,19 +16,14 @@ const LAZY_CACHE = `readam-lazy-${VERSION}`;
 
 precacheAndRoute(FILES);
 
-// Every page is the same index.html; the app shows the right screen, or its own 404.
-// Addresses under /api/ and addresses of files are left out.
 registerRoute(
   new NavigationRoute(createHandlerBoundToURL('index.html'), {
     denylist: [new RegExp(`^${BASE}api/`), /\/[^/?]+\.[^/]+$/],
   }),
 );
 
-// Anything else opened as a page needs the internet. Without it, the catch handler shows offline.html.
 registerRoute(({ request }) => request.mode === 'navigate', new NetworkOnly());
 
-// Big optional parts (the PDF maker, read aloud) are kept the first time they are used. Their
-// names change when their content does, so a kept copy is never out of date.
 registerRoute(
   ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith(`${BASE}assets/`),
   new CacheFirst({
@@ -58,10 +50,8 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// A new version waits until the page asks for it (see src/pwa/serviceWorker.ts).
 self.addEventListener('message', (event) => {
   if ((event.data as { type?: string } | null)?.type === 'SKIP_WAITING') void self.skipWaiting();
 });
 
-// On the very first visit, start keeping files straight away instead of after a reload.
 clientsClaim();

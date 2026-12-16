@@ -1,7 +1,6 @@
 import type { FieldKey, SignerKey } from './fields';
 import { MAX_PAGES } from './limits';
 
-/** Copy for the live-API features. The Pidgin is written to read naturally, not word for word. */
 export const liveEn = {
   read: {
     title: 'What we read',
@@ -68,7 +67,6 @@ export const liveEn = {
   },
 
   flagList: {
-    /** "4 serious, 6 to check". */
     tally: (serious: number, toCheck: number) => {
       if (serious + toCheck === 0) return 'Nothing flagged';
       if (toCheck === 0) return `${serious} serious`;

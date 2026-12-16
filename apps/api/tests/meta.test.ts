@@ -8,11 +8,6 @@ import { ExplainOutputSchema } from '../src/schemas/explainOutput.js';
 import { SaleExtractionSchema } from '../src/schemas/sale.js';
 import { TenancyExtractionSchema } from '../src/schemas/tenancy.js';
 
-/**
- * Runs the Meta client against a local stub of the Chat Completions endpoint, to check the request
- * we send and how every kind of failure is mapped.
- */
-
 type Mode =
   | 'ok'
   | 'content_filter'
@@ -98,7 +93,6 @@ async function expectModelError(promise: Promise<unknown>, kind: string, status?
   expect(err).toBeInstanceOf(ModelError);
   expect((err as ModelError).kind).toBe(kind);
   if (status !== undefined) expect((err as ModelError).status).toBe(status);
-  // The error never carries the model's or the document's text.
   expect((err as Error).message).not.toMatch(/Ada|Sure/);
 }
 
@@ -125,7 +119,6 @@ describe('Meta client request', () => {
 });
 
 describe('strict schema conversion', () => {
-  // Meta's strict subset: root is a plain object, every object closed with all keys required, no oneOf/allOf.
   function checkStrict(node: any, path: string, isRoot = false): void {
     expect(node.$schema, path).toBeUndefined();
     expect(node.oneOf, path).toBeUndefined();

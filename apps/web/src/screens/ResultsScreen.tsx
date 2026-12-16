@@ -27,7 +27,6 @@ import type { ResultState } from '../state/flow';
 interface ResultsScreenProps {
   result: ResultState;
   onAnalyseAnother: () => void;
-  /** A clearer photo or file, chosen from the "Photo hard to read" notice. */
   onRetake: (files: File[]) => void;
 }
 
@@ -46,7 +45,6 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
   const highFlags = useMemo(() => flags.filter((flag) => flag.severity === 'high'), [flags]);
   const toCheck = flags.length - highFlags.length;
   const risk = useMemo(() => describeRisk(view, t), [view, t]);
-  // Decided only from the severities of the API's flags (and never for a document we could not fully read).
   const noMajorProblems = hasNoMajorProblems(flags, risk.level);
   const location = placeOf(view);
 
@@ -96,7 +94,6 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
           {view.readQuality !== 'good' ? <QualityNotice onRetake={onRetake} /> : null}
           {noMajorProblems ? (
             <>
-              {/* The positive state takes the place of the risk banner, and its checklist moves up from below. */}
               <NoMajorProblemsBanner remaining={flags.length} onJump={() => flags[0] && flagListRef.current?.jumpTo(flags[0].id)} />
               <Checklist items={view.checklist} location={location} title={t.noMajorProblems.checklistTitle} />
               <SummaryCard summary={view.summary} title={t.summaryTitle} switching={switching} />
@@ -109,7 +106,6 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
           )}
         </div>
 
-        {/* Phones read top to bottom: flags, what we read, dates, checklist. Wide screens put "What we read" beside them. */}
         <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-[auto_1fr]">
           <section
             aria-labelledby={flagsHeadingId}

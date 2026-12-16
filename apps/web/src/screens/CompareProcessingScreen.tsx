@@ -9,7 +9,6 @@ import type { FilledSlot } from '../state/compareFlow';
 import { useElapsed } from '../lib/useElapsed';
 import { WaitNotice } from '../components/WaitNotice';
 
-// The API answers once for all documents, so, as in the single flow, the rows move on by time.
 const PER_DOCUMENT_MS = 4_000;
 const SLOW_NOTICE_AT = 45_000;
 
@@ -23,7 +22,6 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
   const { t } = useI18n();
   const c = t.compare;
   const elapsed = useElapsed(startedAt);
-  /** Which row is active. After the last document it is the comparing row. */
   const current = Math.min(slots.length, Math.floor(elapsed / Math.max(1, scaled(PER_DOCUMENT_MS))));
   const headingRef = useRef<HTMLHeadingElement>(null);
 

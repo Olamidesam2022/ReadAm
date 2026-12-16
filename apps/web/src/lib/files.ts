@@ -1,7 +1,6 @@
 import { compress } from './imageCompress';
 import { MAX_FILE_BYTES, MAX_PAGES, MAX_RAW_IMAGE_BYTES } from './limits';
 
-/** What the backend accepts in one request (see limits.ts). */
 export const MAX_UPLOAD_BYTES = MAX_FILE_BYTES;
 export const MAX_PDF_PAGES = MAX_PAGES;
 const MIN_LONG_EDGE = 600;
@@ -17,11 +16,8 @@ export type FileErrorCode =
   | 'camera'
   | 'small'
   | 'missing'
-  /** Several photos: more than MAX_PAGES of them. */
   | 'pageLimit'
-  /** Several photos: too large together. */
   | 'pagesTooBig'
-  /** An extra page that is not a JPG or PNG photo, or added to a PDF. */
   | 'onlyPhotos';
 export type FileKind = 'image' | 'pdf' | 'heic';
 
@@ -137,7 +133,6 @@ export async function prepareFile(file: File, maxBytes = MAX_UPLOAD_BYTES): Prom
   const shortEdge = Math.min(result.originalWidth, result.originalHeight);
   if (longEdge < MIN_LONG_EDGE || shortEdge < MIN_SHORT_EDGE) return { ok: false, code: 'small' };
 
-  // Keep the original if it was already a small JPEG that compression made bigger.
   const useOriginal = file.type === 'image/jpeg' && file.size <= result.blob.size && longEdge <= 2000;
   const blob = useOriginal ? file : result.blob;
   if (blob.size > maxBytes) return { ok: false, code: 'size' };
@@ -156,12 +151,10 @@ export async function prepareFile(file: File, maxBytes = MAX_UPLOAD_BYTES): Prom
   };
 }
 
-/** Photos that can be put together into one PDF. HEIC cannot be drawn by most browsers, so it cannot. */
 export function canBePage(file: PreparedFile): boolean {
   return file.kind === 'image';
 }
 
-/** Several page photos as one PDF, ready to upload. The photos keep their own thumbnails. */
 export async function combineIntoPdf(pages: readonly PreparedFile[], maxBytes = MAX_UPLOAD_BYTES): Promise<PrepareResult> {
   if (pages.length > MAX_PDF_PAGES) return { ok: false, code: 'pageLimit' };
   if (!pages.every(canBePage)) return { ok: false, code: 'onlyPhotos' };

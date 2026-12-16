@@ -1,10 +1,5 @@
 import type { Lang } from '../api/schemas';
 
-/**
- * Registry guide content. Leave a contact detail null until the office confirms it, then set
- * `needsVerification: false` and `lastChecked`. Anything specific to one state goes in that state's entry.
- */
-
 export const GUIDE_SECTION_IDS = ['land-search', 'survey-plan', 'governors-consent', 'documents', 'what-to-ask', 'red-flags'] as const;
 export type GuideSectionId = (typeof GUIDE_SECTION_IDS)[number];
 
@@ -16,7 +11,6 @@ export interface OfficeDetails {
   hours: string | null;
   fees: string | null;
   needsVerification: boolean;
-  /** "YYYY-MM-DD", or null if nobody has checked yet. */
   lastChecked: string | null;
 }
 
@@ -30,7 +24,6 @@ export interface GuideSection {
 export interface RegistryGuide {
   slug: string;
   name: string;
-  /** Words in a property description that point to this state. Lower case. */
   places: readonly string[];
   sections: Record<GuideSectionId, GuideSection>;
 }
@@ -197,7 +190,6 @@ export function findGuide(slug: string): RegistryGuide | null {
   return REGISTRY_GUIDES.find((guide) => guide.slug === slug.toLowerCase()) ?? null;
 }
 
-/** Works out the state from a property description such as "Ikot Ekpene Road, Calabar". */
 export function guideForPlace(place: string | null): RegistryGuide | null {
   if (!place) return null;
   const words = place.toLowerCase();

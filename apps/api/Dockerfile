@@ -1,6 +1,4 @@
-# ReadAm API. Node 22: file-type, pdf-to-img, nanoid and helmet all require Node 22+.
-# Build from the REPO ROOT (the workspace lockfile lives there):
-#   docker build -f apps/api/Dockerfile -t readam-api .
+# Build from the repo root: docker build -f apps/api/Dockerfile -t readam-api .
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -10,8 +8,6 @@ COPY apps/api/tsconfig.json apps/api/tsconfig.build.json ./apps/api/
 COPY apps/api/src ./apps/api/src
 RUN npm run build -w @readam/api
 
-# Runtime: compiled JS only. No TypeScript, tsx or build step runs when the container starts.
-# The server binds 0.0.0.0:$PORT. Render injects PORT at runtime, which overrides the 8080 default here.
 FROM node:22-slim AS runtime
 ENV NODE_ENV=production \
     PORT=8080

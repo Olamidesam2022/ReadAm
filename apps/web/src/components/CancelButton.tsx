@@ -10,7 +10,6 @@ interface CancelButtonProps {
   onConfirm: () => void;
 }
 
-/** A Cancel button that asks before it throws away work in progress. */
 export function CancelButton({ title, body, confirmLabel, onConfirm }: CancelButtonProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);

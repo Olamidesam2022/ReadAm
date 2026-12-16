@@ -13,18 +13,10 @@ import type {
 import { ExplainOutputSchema, type ExplainOutput } from '../schemas/explainOutput.js';
 import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './extract.js';
 
-/**
- * Step 5, explain (backend tab section 4): one model call that sees only the fired flags,
- * the extracted fields and the language. Output is schema-checked and post-validated;
- * after two failures the static copy is used (Pidgin when asked for and available, else English).
- * This step never fails the request.
- */
-
 type ExplainCommon = {
   lang: Lang;
   flags: FiredFlag[];
   checklist: ChecklistItem[];
-  /** English labels. Absent when the extraction did not report dates. */
   keyDates?: KeyDate[];
 };
 
@@ -33,12 +25,10 @@ export type ExplainInput =
   | ({ docType: 'sale'; fields: SaleResponseFields } & ExplainCommon);
 
 export type ExplainResult = {
-  /** The language the copy is actually in: 'en' when the fallback was used. */
   lang: Lang;
   summary: string;
   flags: ResponseFlag[];
   checklist: ChecklistItem[];
-  /** The input's key dates with labels in `lang`. Absent when the input had none. */
   keyDates?: KeyDate[];
   usedFallback: boolean;
 };
@@ -46,13 +36,11 @@ export type ExplainResult = {
 export const BANNED = /\b(illegal|unlawful|invalid|null and void|void|legally binding|unenforceable)\b/i;
 export const ENDS_WITH_QUESTION = /\?\s*["'”’)\]]*\s*$/;
 
-/** Whether `out` holds exactly the ids in `expected`, once each. */
 export function sameIds(out: readonly { id: string }[], expected: readonly { id: string }[]): boolean {
   const ids = out.map((o) => o.id);
   return new Set(ids).size === ids.length && ids.length === expected.length && expected.every((e) => ids.includes(e.id));
 }
 
-/** Checks the model kept to the rules: same flags, same checklist, cautious wording. Returns a failure reason or null. */
 export function postValidate(output: ExplainOutput, input: ExplainInput): string | null {
   const firedIds = input.flags.map((f) => f.id);
   const outIds = output.flags.map((f) => f.id);
@@ -78,7 +66,6 @@ export function postValidate(output: ExplainOutput, input: ExplainInput): string
   ];
   if (allText.some((t) => BANNED.test(t))) return 'banned_wording';
 
-  // Land documents end with the land registry line; tenancies do not have one.
   if (needsRegistryLine([input.docType])) {
     const lastId = checklistIds[checklistIds.length - 1];
     const last = output.checklist.find((c) => c.id === lastId);
@@ -92,7 +79,6 @@ export function postValidate(output: ExplainOutput, input: ExplainInput): string
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** Pidgin was asked for, but the checklist and flag titles came back exactly as the English input. */
 function looksUntranslated(output: ExplainOutput, input: ExplainInput): boolean {
   const inputText = new Map(input.checklist.map((c) => [c.id, c.text]));
   const checklistSame = output.checklist.length > 0 && output.checklist.every((c) => same(c.text, inputText.get(c.id) ?? ''));
@@ -117,7 +103,6 @@ function buildPayload(input: ExplainInput): string {
       ...(input.lang === 'pcm' && flagCopyPcm[f.id] ? { pidginTitle: flagCopyPcm[f.id]?.title } : {}),
       whatItMeans: flagCopy[f.id]?.explanation ?? null,
       suggestedQuestion: flagCopy[f.id]?.question ?? null,
-      /** Fallback flags only: why the document reader found this clause unfair. */
       readerConcern: f.reason ?? null,
       quote: f.quote,
       missing: f.missing,
@@ -129,14 +114,12 @@ function buildPayload(input: ExplainInput): string {
 }
 
 function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResult, 'usedFallback' | 'lang'> {
-  // English titles are the fixed rule titles, so a title always names the same issue as its id.
   const byId = new Map(output.flags.map((f) => [f.id, f]));
   const textById = new Map(output.checklist.map((c) => [c.id, c.text]));
   const labelById = new Map((output.keyDates ?? []).map((k) => [k.id, k.label.trim()]));
   return {
     ...(input.keyDates ? { keyDates: input.keyDates.map((k) => ({ ...k, label: labelById.get(k.id) || k.label })) } : {}),
     summary: output.summary.trim(),
-    // Severity, quote and missing always come from the rule engine, never from the model.
     flags: input.flags.map((f) => {
       const copy = byId.get(f.id);
       return {
@@ -151,8 +134,6 @@ function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResul
     checklist: input.checklist.map((c) => ({ id: c.id, text: textById.get(c.id)?.trim() ?? c.text })),
   };
 }
-
-// ---- static English fallback ----
 
 const val = (field: { value: string | null }) => field.value;
 
@@ -243,7 +224,6 @@ function fallbackSummaryPcm(input: ExplainInput): string {
   return sentences.join(' ');
 }
 
-/** Static Pidgin key-date labels by type. An "other" date keeps the label the document reader gave it. */
 const PCM_KEY_DATE_LABELS: Partial<Record<KeyDate['type'], string>> = {
   rent_due: 'Rent go due',
   tenancy_end: 'Tenancy go end',
@@ -252,7 +232,6 @@ const PCM_KEY_DATE_LABELS: Partial<Record<KeyDate['type'], string>> = {
   document_date: 'Di date wey dem make di paper',
 };
 
-/** The static copy. Pidgin when Pidgin was asked for and every flag and checklist item has Pidgin copy, else English. */
 export function fallbackExplain(input: ExplainInput): ExplainResult {
   const lang: Lang =
     input.lang === 'pcm' && hasStaticCopy(input.flags.map((f) => f.id), 'pcm') && checklistHasStaticCopy(input.checklist, 'pcm')

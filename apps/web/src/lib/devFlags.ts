@@ -3,7 +3,6 @@ interface DevFlags {
   forceIntro: boolean;
 }
 
-/** URL flags for `npm run dev` only; production builds always get the defaults. */
 function readDevFlags(): DevFlags {
   const none: DevFlags = { timeScale: 1, forceIntro: false };
   if (!import.meta.env.DEV || typeof window === 'undefined') return none;

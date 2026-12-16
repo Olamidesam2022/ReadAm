@@ -1,10 +1,5 @@
 import { z } from 'zod';
 
-/**
- * Every API response shape, mirroring apps/api/src/schemas/contract.ts. Strict about the overall
- * shape, lenient about details: unknown flags and severities still show, bad items are dropped.
- */
-
 export const LangSchema = z.enum(['en', 'pcm']);
 export const DocTypeSchema = z.enum(['tenancy', 'sale', 'survey_plan', 'authority_letter']);
 export const SeveritySchema = z.enum(['high', 'medium', 'low']);
@@ -15,10 +10,8 @@ export type DocType = z.infer<typeof DocTypeSchema>;
 export type Severity = z.infer<typeof SeveritySchema>;
 export type ReadQuality = z.infer<typeof ReadQualitySchema>;
 
-/** /api/analyze only reads these two; the other two are only compared. */
 export type AnalyzeDocType = Extract<DocType, 'tenancy' | 'sale'>;
 
-/** Keeps the items that parse, drops the rest (with a warning in development). */
 function lenientArray<T extends z.ZodTypeAny>(item: T) {
   return z.array(z.unknown()).transform((values) =>
     values.flatMap((value): Array<z.output<T>> => {
@@ -30,7 +23,6 @@ function lenientArray<T extends z.ZodTypeAny>(item: T) {
   );
 }
 
-/** "T-DEPOSIT-NONREFUNDABLE" or "d1:S-SIG-SELLER" → "Deposit nonrefundable", for a flag sent without a title. */
 export function titleFromFlagId(id: string): string {
   const base = id.slice(id.lastIndexOf(':') + 1).replace(/^[A-Za-z]{1,3}-(?=.)/, '');
   const words = base.replace(/[-_]+/g, ' ').trim().toLowerCase();
@@ -43,17 +35,13 @@ const LenientSeverity = z
 
 const OptionalText = z.string().optional().catch(undefined);
 
-// ---- Fields ----
-
 const Confidence = z.number().min(0).max(1).catch(0);
 
-/** One detail read from the paper. `value` is null when it was not found (or too unsure to show). */
 export const FieldValueSchema = z
   .object({ value: z.string().nullable().catch(null), confidence: Confidence })
   .transform(({ value, confidence }) => ({ value: value?.trim() ? value.trim() : null, confidence }))
   .catch({ value: null, confidence: 0 });
 
-/** true: signed. false: no signature found. null: the backend did not say. */
 const Signed = z.boolean().nullable().catch(null);
 const FV = FieldValueSchema;
 
@@ -129,14 +117,11 @@ export type SaleFields = z.infer<typeof SaleFieldsSchema>;
 export type SurveyPlanFields = z.infer<typeof SurveyPlanFieldsSchema>;
 export type AuthorityLetterFields = z.infer<typeof AuthorityLetterFieldsSchema>;
 
-/** A document type together with its fields, so the pair always matches. */
 export type TypedFields =
   | { docType: 'tenancy'; fields: TenancyFields }
   | { docType: 'sale'; fields: SaleFields }
   | { docType: 'survey_plan'; fields: SurveyPlanFields }
   | { docType: 'authority_letter'; fields: AuthorityLetterFields };
-
-// ---- Flags, checklist, key dates ----
 
 export const FlagSchema = z
   .object({
@@ -146,7 +131,6 @@ export const FlagSchema = z
     explanation: z.string().catch(''),
     quote: z.string().nullable().optional().catch(null),
     missing: z.boolean().optional().catch(undefined),
-    /** Optional longer text for "Why this matters". The section is hidden without it. */
     whyItMatters: OptionalText,
   })
   .transform(({ id, severity, title, explanation, quote, missing, whyItMatters }) => {
@@ -174,13 +158,11 @@ export const KeyDateSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
   type: KeyDateTypeSchema.catch('other'),
-  /** "YYYY-MM-DD", or null when the date could not be worked out. */
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .nullable()
     .catch(null),
-  /** The words on the paper, shown when `date` is null. */
   rawText: z.string().catch(''),
   confidence: Confidence,
 });
@@ -192,17 +174,13 @@ export type KeyDateType = z.infer<typeof KeyDateTypeSchema>;
 
 export const DEFAULT_DISCLAIMER = 'This is information to help you ask better questions, not legal advice.';
 
-// ---- /api/analyze ----
-
 const analyzeCommon = {
   requestId: z.string().min(1),
   lang: LangSchema,
-  /** Anything unexpected is treated as a photo that was hard to read. */
   readQuality: ReadQualitySchema.catch('poor'),
   summary: z.string().catch(''),
   flags: lenientArray(FlagSchema),
   checklist: lenientArray(ChecklistItemSchema),
-  /** Absent or empty: the "Key dates" card says no dates were found. */
   keyDates: lenientArray(KeyDateSchema).optional(),
   disclaimer: z.string().catch(DEFAULT_DISCLAIMER),
 };
@@ -213,8 +191,6 @@ export const AnalyzeResponseSchema = z.discriminatedUnion('docType', [
 ]);
 
 export type AnalyzeResponse = z.infer<typeof AnalyzeResponseSchema>;
-
-// ---- /api/explain (the language switch) ----
 
 export const ExplainFlagSchema = z
   .object({ id: z.string().min(1), title: z.string().catch(''), explanation: z.string().catch(''), whyItMatters: OptionalText })
@@ -229,18 +205,13 @@ const TextOnlySchema = z.object({ id: z.string().min(1), title: z.string().min(1
 
 export const ExplainResponseSchema = z.object({
   summary: z.string().catch(''),
-  /** For a comparison: every document's flags in one list, ids prefixed with the document ("d0:..."). */
   flags: lenientArray(ExplainFlagSchema),
   checklist: lenientArray(ChecklistItemSchema),
-  /** Translated labels for the key dates, when the result had any. */
   keyDates: lenientArray(z.object({ id: z.string().min(1), label: z.string().min(1) })).optional(),
-  /** Translated text for comparisons, when requestId came from /api/compare. */
   comparisons: lenientArray(TextOnlySchema).optional(),
 });
 
 export type ExplainResponse = z.infer<typeof ExplainResponseSchema>;
-
-// ---- /api/message ----
 
 export const MessageRecipientSchema = z.enum(['landlord', 'seller', 'agent', 'other']);
 export const MessageChannelSchema = z.enum(['whatsapp', 'sms', 'email']);
@@ -256,18 +227,13 @@ export type MessageChannel = z.infer<typeof MessageChannelSchema>;
 export type MessageTone = z.infer<typeof MessageToneSchema>;
 export type MessageResponse = z.infer<typeof MessageResponseSchema>;
 
-// ---- /api/compare ----
-
 const compareCommon = {
-  /** Position of the file in the request, from 0. */
   index: z.number().int().min(0),
   readQuality: ReadQualitySchema.catch('poor'),
   error: z.object({ code: z.string(), message: z.string().catch('') }).nullable().catch(null),
-  /** Ids carry the document's position ("d0:S-SIG-SELLER"), so they are unique in the whole response. */
   flags: lenientArray(FlagSchema),
 };
 
-/** `fields` is null when the document could not be read (`error` is set). */
 export const CompareDocumentSchema = z.discriminatedUnion('docType', [
   z.object({ ...compareCommon, docType: z.literal('tenancy'), fields: TenancyFieldsSchema.nullable() }),
   z.object({ ...compareCommon, docType: z.literal('sale'), fields: SaleFieldsSchema.nullable() }),
@@ -303,7 +269,6 @@ export type CompareDocument = z.infer<typeof CompareDocumentSchema>;
 export type Comparison = z.infer<typeof ComparisonSchema>;
 export type CompareResponse = z.infer<typeof CompareResponseSchema>;
 
-/** The fields of a compared document, paired with its type, or null when it could not be read. */
 export function compareDocFields(doc: CompareDocument): TypedFields | null {
   switch (doc.docType) {
     case 'tenancy':
@@ -317,15 +282,12 @@ export function compareDocFields(doc: CompareDocument): TypedFields | null {
   }
 }
 
-// ---- Errors ----
-
 export const ErrorBodySchema = z.object({
   error: z.object({
     code: z.string(),
     message: z.string().catch(''),
     retryable: z.boolean().catch(false),
   }),
-  /** Sent with most errors raised after the upload was accepted. Shown so support can find the request. */
   requestId: z.string().optional().catch(undefined),
 });
 

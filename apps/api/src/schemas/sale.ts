@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
 import { ExtractedKeyDates } from './keyDates.js';
 
-/** Receipt of sale or deed of assignment extraction schema (backend tab section 5). */
 export const SaleFieldsSchema = z.object({
   docKind: z
     .object({

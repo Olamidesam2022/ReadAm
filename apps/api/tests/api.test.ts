@@ -52,10 +52,8 @@ describe('POST /api/analyze: success', () => {
     expect(body.flags[0]?.quote).toBe('rent may be reviewed by the Landlord from time to time');
     expect(body.flags[1]?.quote).toBeNull();
     expect(body.flags.every((f) => f.explanation.trim().endsWith('?'))).toBe(true);
-    // Flag-linked items come first, in flag order.
     expect(body.checklist.slice(0, 2).map((c) => c.id)).toEqual(['C-1', 'C-2']);
     expect(body.checklist[1]?.text).toBe('Ask for a written notice clause before you sign.');
-    // The land registry line is for land documents only.
     expect(body.checklist.some((c) => /land registry/i.test(c.text))).toBe(false);
 
     if (body.docType !== 'tenancy') throw new Error('expected tenancy');
@@ -63,12 +61,10 @@ describe('POST /api/analyze: success', () => {
     expect(body.fields.noticePeriod).toEqual({ value: null, confidence: 0 });
     expect(body.fields.signatures).toEqual({ landlord: true, tenant: true, witness: true });
 
-    // Cached for /api/explain, without any image data.
     const cached = cache.get(body.requestId);
     expect(cached?.flags.map((f) => f.id)).toEqual(['T-RENT-DISCRETION', 'T-NOTICE-MISSING']);
     expect(JSON.stringify(cached)).not.toMatch(/base64|jpeg/i);
 
-    // One extract call with the image as JPEG, one explain call.
     expect(model.calls).toHaveLength(2);
     expect(model.calls[0]?.parts.filter((p) => 'jpeg' in p)).toHaveLength(1);
   });
@@ -258,7 +254,7 @@ describe('explain step fallback', () => {
     expect(body.flags.map((f) => f.title)).toEqual(['Landlord fit raise rent anyhow', 'Notice period no dey']);
     expect(body.flags.every((f) => f.explanation.includes('Ask am: "') && f.explanation.endsWith('?"'))).toBe(true);
     expect(body.checklist[1]?.text).toBe('Ask for notice clause wey dem write down before you sign.');
-    expect(body.checklist.some((c) => /land registry/i.test(c.text))).toBe(false); // tenancy: no registry line
+    expect(body.checklist.some((c) => /land registry/i.test(c.text))).toBe(false);
   });
 
   it('rejects Pidgin output that is still in English, and falls back to Pidgin copy', async () => {
@@ -297,7 +293,7 @@ describe('POST /api/explain', () => {
     expect(body.flags.map((f) => f.quote)).toEqual(first.flags.map((f) => f.quote));
     expect(body.flags[0]?.title).toMatch(/\(pcm\)$/);
     expect(body.checklist.map((c) => c.id)).toEqual(first.checklist.map((c) => c.id));
-    expect(model.counters.extract).toBe(extractCalls); // no new extraction
+    expect(model.counters.extract).toBe(extractCalls);
   });
 
   it('410 REQUEST_EXPIRED for an unknown or expired requestId', async () => {

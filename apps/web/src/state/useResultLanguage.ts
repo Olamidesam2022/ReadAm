@@ -14,7 +14,6 @@ interface TranslatableResult {
   switchingTo: Lang | null;
 }
 
-/** Switches a result to the other language once the translation is there, so the page never mixes them. */
 export function useResultLanguage(
   result: TranslatableResult | null,
   dispatch: Dispatch<LangAction>,
@@ -61,7 +60,6 @@ export function useResultLanguage(
 
   useEffect(() => {
     if (result && result.lang !== uiLang && result.switchingTo === null) void switchLanguage(uiLang);
-    // Only when a new result arrives.
   }, [result?.base.requestId]);
 
   const active = result !== null;

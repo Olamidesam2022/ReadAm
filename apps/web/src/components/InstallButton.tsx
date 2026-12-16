@@ -6,7 +6,6 @@ import { Dialog } from './Dialog';
 
 const STEP_ICONS = [Share, SquarePlus, SquareCheck];
 
-/** Only shown where ReadAm can be installed and is not installed yet. */
 export function InstallButton() {
   const { t } = useI18n();
   const option = useInstallOption();

@@ -26,7 +26,6 @@ export function truncateQuote(text: string, limit = QUOTE_LIMIT): string {
   return `${(lastSpace > limit * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd()}…`;
 }
 
-/** What "Listen" reads for a flag. The ids match the text shown in the card. */
 export function flagSpeech(flag: Flag): SpeechBlock[] {
   return [
     { id: `flag-title-${flag.id}`, text: flag.title },
@@ -37,7 +36,6 @@ export function flagSpeech(flag: Flag): SpeechBlock[] {
 interface FlagCardProps {
   flag: Flag;
   onDraft?: () => void;
-  /** Folds the card to its title, for the less serious flags in a long list. */
   collapsible?: { expanded: boolean; onToggle: () => void };
 }
 

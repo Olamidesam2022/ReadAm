@@ -8,12 +8,10 @@ interface PopoverProps {
   label: string;
   title: string;
   children: ReactNode;
-  /** The panel opens under the nearest positioned parent: the button itself, unless this leaves out "relative". */
   className?: string;
   panelClassName?: string;
 }
 
-/** A small panel opened by a text button. Escape, the close button or a tap outside closes it. */
 export function Popover({ icon, label, title, children, className = 'relative inline-block', panelClassName = 'w-80' }: PopoverProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);

@@ -8,7 +8,6 @@ export function createLogger(level: string, destination?: DestinationStream): Lo
   const options = {
     level,
     base: { service: 'readam-api' },
-    // A guard in case someone logs a whole request or file object by mistake.
     redact: {
       paths: [
         'req.headers.authorization',

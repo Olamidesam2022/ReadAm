@@ -17,7 +17,6 @@ interface ErrorScreenProps {
   onChangeFile: () => void;
   onRetakeFile: (file: File) => void;
   onStartOver: () => void;
-  /** Replaces the standard text for some errors, e.g. when there are several files. */
   bodies?: Partial<Record<FlowErrorKind, string>>;
 }
 
@@ -36,7 +35,6 @@ function useRetryCountdown(error: FlowError): number {
   return deadline ? Math.max(0, (deadline - now) / 1000) : 0;
 }
 
-/** "3:45 PM", in the reader's own clock format. */
 function clockTime(at: number): string {
   return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }

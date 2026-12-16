@@ -3,7 +3,6 @@ export function scrollToElement(element: HTMLElement, block: ScrollLogicalPositi
   element.scrollIntoView({ block, behavior: reduced ? 'auto' : 'smooth' });
 }
 
-/** Moves the page and the keyboard focus to a card. The card needs this id and tabIndex={-1}. */
 export function jumpToCard(id: string): void {
   const card = document.getElementById(id);
   if (!card) return;

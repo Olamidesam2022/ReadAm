@@ -1,6 +1,5 @@
 const normalise = (lang: string) => lang.toLowerCase().replace('_', '-');
 
-/** Nigerian English first, then British, then any English voice. */
 export function pickVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const byLang = (prefix: string) => voices.find((voice) => normalise(voice.lang).startsWith(prefix));
   return byLang('en-ng') ?? byLang('en-gb') ?? byLang('en') ?? null;
@@ -8,7 +7,6 @@ export function pickVoice(voices: readonly SpeechSynthesisVoice[]): SpeechSynthe
 
 const VOICE_WAIT_MS = 1000;
 
-/** Some browsers load voices after the page. Waits briefly, then carries on with whatever there is. */
 export function loadVoices(): Promise<SpeechSynthesisVoice[]> {
   const synth = window.speechSynthesis;
   const ready = synth.getVoices();
@@ -34,7 +32,6 @@ export interface SpeakHandlers {
   onError: () => void;
 }
 
-/** Speaks one short piece of text. The returned function cancels it without calling any handler. */
 export function speak(text: string, voice: SpeechSynthesisVoice | null, rate: number, handlers: SpeakHandlers): () => void {
   const synth = window.speechSynthesis;
   let settled = false;
@@ -60,7 +57,6 @@ export function speak(text: string, voice: SpeechSynthesisVoice | null, rate: nu
   if (synth.speaking || synth.pending || synth.paused) synth.cancel();
   synth.resume();
   synth.speak(utterance);
-  // Some devices have no speech engine and never say so.
   watchdog = window.setTimeout(() => {
     if (settled) return;
     settle(handlers.onError);

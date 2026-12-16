@@ -8,7 +8,6 @@ interface DialogProps {
   labelledBy: string;
   describedBy?: string;
   initialFocusRef?: RefObject<HTMLElement>;
-  /** "panel" is a bottom sheet on small screens and a side panel on large ones. */
   variant?: 'center' | 'panel';
   children: ReactNode;
 }
@@ -38,7 +37,6 @@ export function Dialog({ open, onClose, labelledBy, describedBy, initialFocusRef
     }
   }, [open, initialFocusRef]);
 
-  // Everything outside an open modal is hidden behind it, so toasts must be drawn inside it.
   useEffect(() => {
     if (!open || !ref.current) return undefined;
     return addToastHost(ref.current);

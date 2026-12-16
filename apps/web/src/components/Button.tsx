@@ -7,7 +7,6 @@ type Variant = 'primary' | 'secondary' | 'ghost';
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: Variant;
   loading?: boolean;
-  /** Looks and is announced as disabled, but stays clickable so a press can explain what is missing. */
   softDisabled?: boolean;
   icon?: ReactNode;
   fullWidth?: boolean;

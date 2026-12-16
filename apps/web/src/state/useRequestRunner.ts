@@ -4,9 +4,7 @@ import type { UploadCallbacks } from '../api/transport';
 import { scaled } from '../lib/devFlags';
 import { getServerState } from '../lib/serverWake';
 
-/** If the server was asleep when the request was sent, it gets this much longer to answer. */
 export const COLD_START_GRACE_MS = 60_000;
-/** An upload that makes no progress for this long is given up, so it can never hang forever. */
 export const UPLOAD_STALL_MS = 120_000;
 
 export type RequestAction<T> =
@@ -22,7 +20,6 @@ interface RunnerState {
   uploadProgress: number;
 }
 
-/** Sends one request per token while uploading or processing, and aborts it on cancel, timeout or unmount. */
 export function useRequestRunner<T>(
   state: RunnerState,
   dispatch: Dispatch<RequestAction<T>>,
@@ -70,7 +67,6 @@ export function useRequestRunner<T>(
     }
   }, [inFlight]);
 
-  // Uploading: give up only when nothing has moved for a long time (each progress step restarts this).
   useEffect(() => {
     if (phase !== 'uploading') return undefined;
     const timer = window.setTimeout(() => {

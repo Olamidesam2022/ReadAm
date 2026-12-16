@@ -10,12 +10,6 @@ import { SurveyPlanExtractionSchema, type SurveyPlanExtraction } from '../schema
 import { TenancyExtractionSchema, type TenancyExtraction, type TenancyFields } from '../schemas/tenancy.js';
 import type { Deadline } from './timeout.js';
 
-/**
- * Step 3, extract (backend tab section 4): one model call with every page image and the prompt
- * for the chosen type. Output is validated with Zod. One retry, if the request budget allows,
- * then MODEL_FAILURE.
- */
-
 const PROMPTS_DIR = new URL('../../prompts/', import.meta.url);
 const promptCache = new Map<string, string>();
 
@@ -28,10 +22,8 @@ export function loadPrompt(name: string): string {
   return prompt;
 }
 
-/** Below this much remaining budget, a retry is not started. */
 export const MIN_RETRY_BUDGET_MS = 5_000;
 
-/** 4xx errors the provider says not to retry: bad request, auth, billing, permission, unknown model, too large. */
 const PERMANENT_STATUSES = new Set([400, 401, 402, 403, 404, 413]);
 export const isPermanent = (err: ModelError): boolean =>
   err.kind === 'api' && err.status !== undefined && PERMANENT_STATUSES.has(err.status);
@@ -44,7 +36,6 @@ export type Extraction =
   | { docType: 'survey_plan'; result: SurveyPlanExtraction }
   | { docType: 'authority_letter'; result: AuthorityLetterExtraction };
 
-/** Narrows Extraction to the variant for one docType. */
 export type ExtractionOf<D extends CompareDocType> = Extract<Extraction, { docType: D }>;
 
 const EXTRACTORS = {
@@ -75,7 +66,6 @@ function buildParts(docType: CompareDocType, pages: Buffer[]): ModelPart[] {
   return parts;
 }
 
-/** Blank strings become null, so "present" always means real text. */
 function cleanStrings<T>(value: T): T {
   if (typeof value === 'string') {
     const t = value.trim();
@@ -88,12 +78,9 @@ function cleanStrings<T>(value: T): T {
   return value;
 }
 
-/** Words in a duration value that mean it is really an advance payment. */
 const ADVANCE_WORDS = /\b(in\s+advance|advance|upfront|up-front|up\s+front|rent)\b/i;
-/** "two (2) years' rent in advance" inside the duration's source sentence. */
 const PERIOD_OF_RENT_IN_ADVANCE =
   /\b(?:years?|months?)['’]?\s+(?:of\s+)?rent\s+(?:in\s+advance|upfront|up-front|up\s+front|advance)\b/i;
-/** Words that show a sentence does state the tenancy term, so its duration is kept. */
 const TERM_WORDS = /\b(term|tenancy\s+of|tenancy\s+for|period\s+of|lease\s+of|lease\s+for)\b/i;
 const EMPTY = { value: null, confidence: 0, sourceText: null };
 
@@ -106,7 +93,6 @@ export function separateAdvanceFromDuration(f: TenancyFields): TenancyFields {
   const value = f.duration.value;
   if (!value) return f;
   const source = f.duration.sourceText ?? '';
-  // The value itself talks about rent in advance, or its sentence does and names no tenancy term.
   const looksLikeAdvance = ADVANCE_WORDS.test(value) || (PERIOD_OF_RENT_IN_ADVANCE.test(source) && !TERM_WORDS.test(source));
   if (!looksLikeAdvance) return f;
   const advanceEmpty = !f.advancePayment.value;
@@ -154,6 +140,5 @@ export async function extract<D extends CompareDocType>(deps: StepDeps, docType:
     parsed = { ...tenancy, fields: separateAdvanceFromDuration(tenancy.fields) };
   }
 
-  // The schema was picked by docType, so the result belongs to the same variant.
   return { docType, result: parsed } as ExtractionOf<D>;
 }

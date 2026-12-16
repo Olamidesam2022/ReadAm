@@ -13,7 +13,6 @@ import {
 } from './compareFlow';
 import { useRequestRunner } from './useRequestRunner';
 
-/** Longer than for one document, because up to four have to be read. */
 const COMPARE_TIMEOUT_MS = 120_000;
 
 export interface CompareFlow {
@@ -62,7 +61,6 @@ export function useCompareFlow(lang: Lang): CompareFlow {
     );
   }, []);
 
-  // Release each thumbnail once its file is no longer in any slot.
   const previews = useRef(new Set<string>());
   useEffect(() => {
     const inUse = new Set(state.slots.flatMap((slot) => slot.file?.previewUrl ?? []));

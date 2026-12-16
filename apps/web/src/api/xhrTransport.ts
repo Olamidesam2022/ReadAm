@@ -60,12 +60,10 @@ function send(opts: XhrOptions): Promise<RawResponse> {
 
     xhr.onload = () =>
       settle(() => {
-        // Any answer at all means the server is up (Render's free tier sleeps).
         markServerAwake();
         resolve({
           status: xhr.status,
           body: parseJson(xhr.responseText),
-          // The API lists these in Access-Control-Expose-Headers, so a cross-site page can read them.
           retryAfter: xhr.getResponseHeader('Retry-After'),
           rateLimit: xhr.getResponseHeader('RateLimit'),
           requestId: xhr.getResponseHeader('X-Request-Id'),
@@ -90,7 +88,7 @@ export function createXhrTransport(baseUrl: string): Transport {
       return send({
         method: 'POST',
         url: `${baseUrl}/api/analyze`,
-        body: form, // browser sets the multipart boundary
+        body: form,
         signal,
         ...callbacks,
       });
@@ -116,7 +114,6 @@ export function createXhrTransport(baseUrl: string): Transport {
     },
     compare(req, signal, callbacks) {
       const form = new FormData();
-      // files[] and docTypes[] are parallel lists: the nth type belongs to the nth file.
       for (const doc of req.documents) {
         form.append('files[]', doc.file, doc.fileName);
         form.append('docTypes[]', doc.docType);

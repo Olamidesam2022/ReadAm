@@ -17,22 +17,14 @@ import {
   sampleCSaleFields,
 } from '../tests/samples.js';
 
-/**
- * Builds every file in fixtures/ from the same samples, rule engine and contract schemas the API
- * uses, so mock and live responses cannot drift. Only the explanation copy is hand-written here.
- * `npm run fixtures` writes the files; tests/fixtures.test.ts fails if they are out of date.
- */
-
 type Copy = { summary: string; flags: Record<string, { title: string; explanation: string }> };
 
-// ---- English copy: the static flag copy, phrased the way the explain step returns it ----
 const enFlag = (id: string) => {
   const c = flagCopy[id];
   if (!c) throw new Error(`no copy for ${id}`);
   return { title: c.title, explanation: `${c.explanation} Ask: "${c.question}"` };
 };
 
-// ---- Pidgin copy (have a native speaker review before the demo) ----
 const pcmFlags: Record<string, { title: string; explanation: string }> = {
   'T-RENT-DISCRETION': {
     title: 'Landlord fit raise rent anyhow',
@@ -158,7 +150,6 @@ const scenarios: Scenario[] = [
 function copyFor(scenario: Scenario, lang: Lang): Copy {
   const flags: Copy['flags'] = {};
   for (const f of scenario.input.flags) {
-    // Hand-written Pidgin where it exists, else the static Pidgin copy from src/rules/flagCopy.ts.
     const c = lang === 'en' ? enFlag(f.id) : (pcmFlags[f.id] ?? (flagCopyPcm[f.id] ? fallbackExplanation(f.id, 'pcm') : undefined));
     if (!c) throw new Error(`missing ${lang} copy for ${f.id}`);
     flags[f.id] = c;
@@ -186,7 +177,6 @@ export function buildFixtures(): Map<string, unknown> {
         return { id: c.id, text };
       });
 
-      // The same post-validation the live explain step applies.
       const problem = postValidate(
         { summary: copy.summary, flags: flags.map(({ id, title, explanation }) => ({ id, title, explanation })), checklist },
         { ...scenario.input, lang } as ExplainInput,
@@ -214,7 +204,6 @@ export function buildFixtures(): Map<string, unknown> {
     }
   }
 
-  // One fixture per error code, each with a Pidgin variant.
   const withRequestId = (code: ErrorCode) => code !== 'RATE_LIMITED' && code !== 'NOT_FOUND';
   for (const code of Object.keys(ERRORS) as ErrorCode[]) {
     for (const lang of ['en', 'pcm'] as const) {
@@ -235,5 +224,4 @@ export function buildFixtures(): Map<string, unknown> {
   return files;
 }
 
-/** HTTP status for each error fixture, for the frontend mock server. */
 export const errorStatuses = Object.fromEntries(Object.entries(ERRORS).map(([code, def]) => [code, def.status]));

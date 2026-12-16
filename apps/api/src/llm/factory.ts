@@ -1,15 +1,6 @@
 import type { Env } from '../env.js';
 import { ModelError, type ModelClient } from './model.js';
 
-/**
- * Builds the ModelClient for the configured provider. The provider module (and for Gemini, its SDK)
- * is imported on the first model call, not at startup.
- *
- * A missing API key no longer stops the process before it listens: on Render that shows up only as
- * "no open ports detected". Instead the server starts, logs the problem, and every model call fails
- * fast as a permanent error, which the routes answer with MODEL_FAILURE.
- */
-
 export function keyVarFor(env: Env): 'MODEL_API_KEY' | 'GEMINI_API_KEY' {
   return env.MODEL_PROVIDER === 'meta' ? 'MODEL_API_KEY' : 'GEMINI_API_KEY';
 }
@@ -18,7 +9,6 @@ export function apiKeyFor(env: Env): string | undefined {
   return env.MODEL_PROVIDER === 'meta' ? env.MODEL_API_KEY : env.GEMINI_API_KEY;
 }
 
-/** Defers building the real client until the first call. */
 export function lazyModelClient(load: () => Promise<ModelClient>): ModelClient {
   let client: Promise<ModelClient> | undefined;
   return {
@@ -29,7 +19,6 @@ export function lazyModelClient(load: () => Promise<ModelClient>): ModelClient {
   };
 }
 
-/** A client that always fails as unauthorised (401 is permanent, so the pipeline does not retry). */
 export const missingKeyClient: ModelClient = {
   async generateJson() {
     throw new ModelError('api', 401);

@@ -9,7 +9,6 @@ interface HeaderProps {
   pendingLang: Lang | null;
   onShowHelp?: () => void;
   homeHref?: string;
-  /** Link to the document checker, shown on the landing page. */
   ctaHref?: string;
 }
 
@@ -17,7 +16,6 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
   const { t } = useI18n();
   const wordmark = (
     <>
-      {/* Hidden from screen readers: the "ReadAm" text beside it already names it. */}
       <LogoMark size={32} />
       <span className="text-lg font-semibold tracking-tight text-ink">ReadAm</span>
     </>

@@ -1,13 +1,10 @@
 export type ApiFailure =
-  /** 413, 415 and 400: the file (or the request around it) was refused. "corrupt": unreadable or unsupported. */
   | { kind: 'file'; reason: 'type' | 'size' | 'pages' | 'corrupt' }
   | { kind: 'compare_limit'; reason: 'too_many_files' | 'total_size' }
   | { kind: 'unreadable' }
   | { kind: 'wrong_doc' }
-  /** 429. `limit`: requests allowed per window, when the RateLimit header says. */
   | { kind: 'rate_limited'; retryAfterSec: number | null; limit?: number | null }
   | { kind: 'expired' }
-  /** 5xx, or a response that does not match the contract. `requestId` helps trace it. */
   | { kind: 'server'; requestId?: string | null }
   | { kind: 'network' }
   | { kind: 'timeout' }
@@ -58,11 +55,9 @@ export function parseRetryAfter(header: string | null, now: number = Date.now())
 export interface RateLimitInfo {
   limit: number | null;
   remaining: number | null;
-  /** Seconds until the window resets. */
   reset: number | null;
 }
 
-/** Reads the IETF draft-7 RateLimit header: "limit=10, remaining=0, reset=3540". */
 export function parseRateLimit(header: string | null | undefined): RateLimitInfo {
   const info: RateLimitInfo = { limit: null, remaining: null, reset: null };
   if (!header) return info;

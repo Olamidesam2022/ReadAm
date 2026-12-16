@@ -161,7 +161,6 @@ function StatePage({ guide, checkHref }: { guide: RegistryGuide; checkHref: stri
   const tocId = useId();
   usePageTitle(t.guide.stateTitle(guide.name));
 
-  // The page is drawn after the browser has looked for the #section, so go there now.
   useEffect(() => {
     const target = isGuideSection(readHash()) ? document.getElementById(readHash()) : null;
     if (!target) return;
@@ -237,7 +236,6 @@ function StateNotFound() {
   );
 }
 
-/** `state` is the last part of the address, or null for the list of states. */
 export default function RegistryGuideScreen({ state, checkHref }: { state: string | null; checkHref: string }) {
   const guide = state ? findGuide(state) : null;
   return (

@@ -13,15 +13,12 @@ interface ToastItem {
 }
 
 interface ToastOptions {
-  /** Stays until it is dismissed. */
   sticky?: boolean;
   action?: { label: string; onClick: () => void };
-  /** Called when the reader closes it, not when it runs out of time. */
   onDismiss?: () => void;
 }
 
 interface ToastApi {
-  /** Returns a function that removes the toast. */
   show: (tone: ToastTone, message: string, options?: ToastOptions) => () => void;
 }
 
@@ -31,7 +28,6 @@ type AddHost = (element: HTMLElement) => () => void;
 
 const ToastHostContext = createContext<AddHost>(() => () => undefined);
 
-/** Lets an open modal dialog show toasts inside itself. Returns a function that undoes it. */
 export function useToastHost(): AddHost {
   return useContext(ToastHostContext);
 }
@@ -126,7 +122,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const view = (
     <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-50 flex flex-col items-center gap-2 px-4">
-      {/* Live regions stay mounted so screen readers announce new toasts. */}
       <div role="status" aria-live="polite" className="flex w-full flex-col items-center gap-2">
         {polite.map((toast) => (
           <ToastView key={toast.id} toast={toast} onDismiss={dismiss} />

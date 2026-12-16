@@ -14,12 +14,6 @@ import {
 } from '../src/schemas/contract.js';
 import { buildFixtures } from './fixtureData.js';
 
-/**
- * Writes openapi.json (OpenAPI 3.1) for Apidog, Postman or Swagger UI. Schemas come from the Zod
- * contract and examples from the generated fixtures, so the spec matches the live API.
- * Run with `npm run openapi`.
- */
-
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const fixtures = buildFixtures();
 const fx = (path: string) => {

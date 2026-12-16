@@ -17,7 +17,6 @@ export function summarySpeech(summary: string): SpeechBlock[] {
   return summary ? [{ id: SUMMARY_BLOCK, text: summary }] : [];
 }
 
-/** "Please double-check", for anything read with low confidence. */
 export function LowConfidence() {
   const { t } = useI18n();
   return (
@@ -64,7 +63,6 @@ const signatureLook = {
   unknown: { Icon: CircleHelp, style: 'bg-low-bg text-low-fg' },
 };
 
-/** One signer: a coloured icon AND the words, so it never depends on colour alone. */
 function SignatureIndicator({ row }: { row: SignatureRow }) {
   const { t } = useI18n();
   const { Icon, style } = signatureLook[row.signed === true ? 'yes' : row.signed === false ? 'no' : 'unknown'];
@@ -86,7 +84,6 @@ interface WhatWeReadCardProps {
   className?: string;
 }
 
-/** The details read from the paper. Details that were not found are left out and counted. */
 export function WhatWeReadCard({ typed, title, switching = false, className }: WhatWeReadCardProps) {
   const { t } = useI18n();
   const headingId = useId();

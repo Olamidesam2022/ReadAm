@@ -57,7 +57,6 @@ describe('PRD demo samples (main tab section 12)', () => {
   });
 });
 
-// One case that fires each rule (from a clean base) and one that does not.
 type Case<F> = { id: string; fire: (f: F) => F; noFire: (f: F) => F };
 
 const tenancyCases: Array<Case<TenancyFields>> = [
@@ -107,7 +106,7 @@ const tenancyCases: Array<Case<TenancyFields>> = [
   {
     id: 'T-REPAIRS-STRUCTURAL',
     fire: (f) => ({ ...f, repairsClause: t('The Tenant shall be responsible for all repairs, including structural repairs to the building.') }),
-    noFire: (f) => f, // "The Landlord shall bear the cost of structural repairs; the Tenant shall bear minor repairs."
+    noFire: (f) => f,
   },
   {
     id: 'T-ENTRY-NO-NOTICE',
@@ -137,7 +136,6 @@ const tenancyCases: Array<Case<TenancyFields>> = [
   {
     id: 'T-RENT-MISSING',
     fire: (f) => ({ ...f, rentFrequency: none(), rentAmount: t('N450,000') }),
-    // frequency written inside the amount counts
     noFire: (f) => ({ ...f, rentFrequency: none(), rentAmount: t('N450,000 per annum') }),
   },
   {
@@ -190,7 +188,7 @@ const saleCases: Array<Case<SaleFields>> = [
   },
   {
     id: 'S-PRICE-MISSING',
-    fire: (f) => ({ ...f, amountPaid: t('N5,000,000') }), // paid more than the N4,500,000 total
+    fire: (f) => ({ ...f, amountPaid: t('N5,000,000') }),
     noFire: (f) => ({ ...f, amountPaid: t('N4.5m') }),
   },
   {

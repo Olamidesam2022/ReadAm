@@ -53,7 +53,6 @@ function SlotCard({ slot, number, flow, uploading, canRemove, typeRef, dropzoneR
   const { state, dispatch, onFile } = flow;
   const id = useId();
   const titleId = `${id}-title`;
-  // Say what is missing only for slots that have been started, plus the first two.
   const incomplete = state.showMissing && !isFilled(slot) && (!isEmpty(slot) || number <= MIN_SLOTS);
   const typeError = incomplete && slot.docType === null;
   const error: SlotError | null = slot.error ?? (incomplete && slot.file === null && !slot.preparing ? 'missing' : null);

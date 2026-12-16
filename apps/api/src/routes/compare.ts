@@ -25,17 +25,9 @@ import {
 } from '../schemas/contract.js';
 import { CompareDocType, LangSchema } from '../schemas/fields.js';
 
-/**
- * POST /api/compare: multipart, repeated `files` and `docTypes` in the same order (the `files[]` and
- * `docTypes[]` spellings work too), plus `lang`. 2 to 4 files, 10 MB each, 25 MB in total.
- * Each document is read on its own, in parallel; one that cannot be read gets an `error` and the
- * request still succeeds. The comparison engine then lines up details across documents.
- */
-
 export const MIN_COMPARE_FILES = 2;
 export const MAX_COMPARE_FILES = 4;
 export const MAX_COMPARE_TOTAL_BYTES = 25 * 1024 * 1024;
-/** A little over 25 MB, for the multipart framing. Larger declared bodies are refused before reading. */
 const MAX_COMPARE_BODY_BYTES = MAX_COMPARE_TOTAL_BYTES + 1024 * 1024;
 const FILE_FIELDS = new Set(['files', 'files[]']);
 
@@ -46,7 +38,6 @@ const upload = multer({
 
 const bodyLang = (req: { body?: unknown }): Lang => langOrDefault((req.body as Record<string, unknown> | undefined)?.lang);
 
-/** Beyond this, the body is not even drained: the connection is answered and closed. */
 const MAX_DRAIN_BYTES = 64 * 1024 * 1024;
 
 /**
@@ -83,7 +74,6 @@ const uploadAll: RequestHandler = (req, res, next) => {
 
 const asList = (value: unknown): unknown[] => (Array.isArray(value) ? value : value === undefined ? [] : [value]);
 
-/** Checks counts, sizes and enums, in that order. Returns the files paired with their types. */
 function validateCompareRequest(files: Express.Multer.File[], body: Record<string, unknown>) {
   if (files.some((f) => !FILE_FIELDS.has(f.fieldname))) throw new AppError('BAD_REQUEST', { message: MESSAGES.compareBody });
   const rawTypes = asList(body.docTypes);
@@ -110,7 +100,6 @@ type DocOutcome =
   | { ok: true; state: CompareDocState; input: CompareInputDoc }
   | { ok: false; state: CompareDocState; input: CompareInputDoc; error: AppError };
 
-/** Fields for the response, fired flags (with document-prefixed ids) and the engine's view of one document. */
 function evaluateDocument(index: number, extraction: Extraction): Omit<Extract<DocOutcome, { ok: true }>, 'ok'> {
   const readQuality = extraction.result.readQuality === 'poor' ? ('poor' as const) : ('good' as const);
   const prefix = (flags: FiredFlag[]) => flags.map((f) => ({ ...f, id: docFlagId(index, f.id) }));
@@ -165,7 +154,7 @@ async function readDocument(
 ): Promise<DocOutcome> {
   try {
     let validated: Awaited<ReturnType<typeof validateFile>> | null = await validateFile(doc.file ?? undefined);
-    doc.file = null; // drop our reference to the upload
+    doc.file = null;
     let pages: Buffer[] | null = await normalise(validated, { blurThreshold });
     validated = null;
     const extraction = await extract(deps, doc.docType, pages);
@@ -188,7 +177,6 @@ async function readDocument(
   }
 }
 
-/** Failures that are about our side, not the document: if every document fails this way, the request fails. */
 const SERVER_SIDE = new Set(['MODEL_FAILURE', 'INTERNAL_ERROR']);
 
 export function compareRouter(ctx: AppContext): Router {
@@ -221,20 +209,17 @@ export function compareRouter(ctx: AppContext): Router {
     let docOutcomesForLog: string[] | undefined;
 
     const run = async (): Promise<CompareResponse> => {
-      // 1. Validate the request as a whole. Problems with one file are reported on that document.
       const files = (req.files as Express.Multer.File[] | undefined) ?? [];
       const { lang, documents } = validateCompareRequest(files, body);
       docTypesForLog = documents.map((d) => d.docType);
-      delete req.files; // drop our reference to the uploads
+      delete req.files;
       timer.mark('validate');
 
-      // 2. Validate, normalise and extract each document, in parallel.
       const outcomes = await Promise.all(documents.map((doc) => readDocument(deps, doc, env.BLUR_THRESHOLD, log)));
       docOutcomesForLog = outcomes.map((o) => (o.ok ? 'ok' : o.error.code));
       timer.mark('extract');
       if (outcomes.every((o) => !o.ok && SERVER_SIDE.has(o.error.code))) throw new AppError('MODEL_FAILURE');
 
-      // 3. Compare and build the checklist (deterministic).
       const states = outcomes.map((o) => o.state);
       const comparisons = compareDocuments(outcomes.map((o) => o.input));
       const allFlags = states.flatMap((s) => s.flags);
@@ -245,19 +230,16 @@ export function compareRouter(ctx: AppContext): Router {
       );
       timer.mark('compare');
 
-      // 4. Explain (falls back to static English copy, never fails the request).
       const explained = await explainCompare(deps, { lang, documents: states, comparisons, checklist });
       timer.mark('explain');
       if (explained.usedFallback) outcome = 'ok_fallback';
 
-      // 5. Cache what /api/explain and /api/message need (never images), then respond.
       const cached: CompareCachedResult = { docType: 'compare', flags: allFlags, documents: states, comparisons, checklist };
       cache.set(requestId, cached);
 
       const responseDocs = outcomes.map((o, i): CompareDocument => {
         const flags = explained.documents[i]?.flags ?? [];
         const error = o.ok ? null : { code: o.error.code, message: o.error.localizedMessage[explained.lang] };
-        // fields and docType always come from the same document, so the pair is valid.
         return { index: o.state.index, docType: o.state.docType, readQuality: o.state.readQuality, error, fields: o.state.fields, flags } as CompareDocument;
       });
 
