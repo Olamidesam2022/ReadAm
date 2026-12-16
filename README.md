@@ -2,105 +2,170 @@
 
 > **Read am before you sign am.**
 
-ReadAm helps people in Nigeria understand tenancy agreements, receipts of sale and deeds **before they sign or pay**. Snap a photo of the paper and, in under a minute, get a plain-language summary, the risky clauses quoted word for word from the document, and a checklist of what to verify. It works in **English or Nigerian Pidgin**, and it can read the result aloud.
+ReadAm helps tenants and land buyers in Calabar and across Nigeria understand a tenancy agreement or a receipt of sale before they sign or pay.
 
-**Live demo:** (add the deployed link here)
+**[Live app](https://readamnaija.vercel.app/)** · **[Demo video]([VIDEO LINK])** · **[Backend code](apps/api)** (same repo) · **[Backend API](https://readam-53gj.onrender.com)**
 
 ---
 
 ## The problem
 
-Most property deals in Nigeria run on informal paper: a typed tenancy agreement, a handwritten receipt, a deed from a "family head". People sign them under pressure, often without a lawyer, and find the problems only after the money is gone:
+A tenant in Ikot Ansa is handed a typed agreement and asked to pay two years' rent today. A family in Akpabuyo buys a plot with a handwritten receipt from someone who says he is the family head. Neither has a lawyer, and both sign under pressure.
 
-- two years' rent demanded upfront, with a caution fee that is "non-refundable"
-- a landlord who can raise the rent "at any time at his sole discretion"
-- a seller with no proof they are allowed to sell, or no title document mentioned at all
-- a receipt, a survey plan and an authority letter that quietly disagree about the plot size
+Problems like these show up only after the money is gone: a "non-refundable" caution fee, rent the landlord can raise "at his sole discretion", a seller with no proof they may sell, or the same plot sold to more than one buyer. Most people simply have no one to read the paper with them first.
 
-ReadAm puts a careful second reader in everyone's pocket.
+## The solution
 
-## What it does
+1. **Upload:** take a photo of the paper (or upload a PDF), choose tenancy agreement or receipt of sale, and tap **Check document**.
+2. **Summary:** read what the paper says in a few plain sentences, in English or Nigerian Pidgin.
+3. **Risk flags:** see each problem with its severity, a plain explanation, a question to ask, and the exact words quoted from the paper, or "Not found in your document" when something important is missing.
+4. **Checklist:** get the steps to take before you sign or pay, linked to a guide for the state land registry.
 
-| | |
-|---|---|
-| **Plain summary** | What the paper says, in a few sentences, in English or Pidgin |
-| **Overall verdict** | "Do not pay yet", "Proceed with caution", "No major red flags" or "Could not fully read this document" |
-| **Risk flags** | Every problem with its severity, an explanation, and the exact words from the paper, or "Not found in your document" when something important is missing |
-| **What we read** | The landlord, tenant, rent, dates, price and signatures it found, with "Please double-check" on anything it was unsure of |
-| **Checklist** | Steps to take before paying, linked to a guide for your state's land registry |
-| **Compare documents** | Upload 2 to 4 papers about the same property; mismatched names, plot sizes, prices and locations are flagged |
-| **Act on it** | Draft a WhatsApp, SMS or email to the landlord or seller, download a PDF summary for a lawyer, add key dates to your calendar |
-| **Accessible** | Read aloud, keyboard and screen-reader friendly, severity always in words and never by colour alone |
+## Features
 
-## How it works: AI extracts, rules decide, AI explains
+- **Two document types:** tenancy agreements, and receipts of sale or deeds of assignment for land.
+- **Overall verdict:** "Do not pay yet", "Proceed with caution", "No major problems found" or "Could not fully read this document".
+- **Risk flags from a rule engine:** 27 tenancy rules and 13 sale rules decide what is flagged and how serious it is. For tenancies, the model can also point out a clearly unfair clause that no rule covers.
+- **Quotes checked against the document:** a quote is shown only if it is real text read from the paper.
+- **"What we read":** landlord, tenant, rent, dates, price and signatures, with "Please double-check" on anything read with low confidence.
+- **Compare documents:** upload 2 to 4 papers about the same property (receipt, survey plan, authority letter) to catch mismatched names, plot sizes, prices and locations.
+- **English and Nigerian Pidgin:** switch the whole result at any time.
+- **Act on it:** draft a WhatsApp, SMS or email to the landlord or seller, download a PDF summary for a lawyer, and add key dates to your calendar.
+- **Land registry guides** for Cross River and Lagos.
+- **Built for phones:** photos are shrunk to about 2 MB before upload, several page photos become one PDF, and the app can be installed and opened offline.
+- **Accessible:** read aloud, keyboard and screen-reader support, and severity always shown in words, not by colour alone.
 
-```mermaid
-flowchart LR
-    A[Photo or PDF] --> B[Validate<br/>type, size, pages]
-    B --> C[Normalise<br/>upright JPEG pages]
-    C --> D[AI extracts<br/>fields + confidence]
-    D --> E[Rule engine decides<br/>which flags fire]
-    E --> F[AI explains<br/>in English or Pidgin]
-    F --> G[Results]
-```
+## Built during the sprint (14 to 16 Dec 2026)
 
-The model never decides what is risky. A **deterministic rule engine** does: 24 rules for tenancy agreements and sales, 13 more for survey plans and authority letters, plus a comparison engine for multi-document checks. That is what makes ReadAm trustworthy:
+Taken from the git history. The sprint started on Monday 14 December 2026 at 4:00 PM WAT.
 
-- **No invented problems.** A flag fires only when a rule matches what was read, and its severity comes from the rule, not the model.
-- **Proof on the page.** Every quote is checked to be real text from the document.
-- **Honest about uncertainty.** Anything read with low confidence is shown as "not found" or marked "Please double-check". A blurry photo is reported as hard to read, with a prompt to retake it.
-- **Careful wording.** ReadAm never calls a document legal, illegal, valid or fraudulent, and never says it is safe to sign. It helps you ask better questions; it is not legal advice.
+**15 December**
+- Moved the frontend and backend into one repository (npm workspaces).
+- Backend: the document comparison endpoint (`/api/compare`) and its comparison engine.
+- Backend: survey plan and authority letter rules, used when comparing documents.
+- Backend: the message drafting endpoint (`/api/message`) and key-date extraction.
 
-## Built for the people who need it
+**16 December**
+- Connected the web app to the real API and removed the mock API; reworked results and error handling.
+- Backend: 14 new tenancy rules (fees, advance rent, entry without notice, automatic renewal, waived rights and more) with English and Pidgin copy.
+- Backend: two new sale rules (no survey plan referenced, payment not itemised).
+- Backend: the fallback model check for unfair tenancy clauses.
+- Backend: Pidgin output for the summary, flags and checklist, and fixes for duration versus advance rent.
+- Backend: startup within seconds on Render, and clear JSON errors for every upload problem.
+- Results: the "No major problems found" state, with the checklist shown first as "Before you sign or pay".
+- New logo, favicon and app icons.
+- Calmer loading screens and page transitions.
 
-- **Pidgin, written naturally**, not word for word; switch language at any time on the results.
-- **Cheap phones and slow data:** photos are shrunk to about 2 MB before upload, and several page photos are combined into one PDF on the phone.
-- **Installable and offline-ready:** a PWA that opens without internet.
-- **Private by design:** no accounts and no database. Uploads live only in memory and are dropped once read; results expire after 10 minutes.
+## Before the sprint
+
+Before 14 December, 4:00 PM WAT:
+
+- **6 December:** product requirements document (PRD) and design.
+- **11 December:** web app set-up (Vite, React, TypeScript) and the first landing, upload, processing, results and error screens.
+- **12 December:** first API: upload validation, image handling, the `/api/analyze` and `/api/explain` endpoints, the first tenancy and sale rules, the model clients and the Dockerfile.
+- **13 December:** web app upload flow, photo compression, Pidgin text and a mock API.
+- **14 December (morning):** web app features built against the mock API: compare screens, read aloud, the PDF summary, message drafting, key dates, registry guides and offline install.
 
 ## Tech stack
 
 | Part | Built with |
 |---|---|
-| **Web app** ([apps/web](apps/web)) | React 18, TypeScript (strict), Vite, Tailwind CSS, Zod, jsPDF, Web Speech API, Workbox PWA |
-| **API** ([apps/api](apps/api)) | Node.js, Express 5, TypeScript, Zod, sharp and pdf-to-img for images, Meta Model API (Muse Spark) or Google Gemini |
-| **Quality** | Over 200 API tests that need no API key or network, strict type checks, and one shared response contract checked on both sides |
+| Web app ([apps/web](apps/web)) | React 18, TypeScript, Vite, Tailwind CSS, Zod, jsPDF, Web Speech API, PWA with Workbox (vite-plugin-pwa) |
+| API ([apps/api](apps/api)) | Node.js 22, Express 5, TypeScript, Zod, multer, sharp, pdf-to-img, heic-convert, pino |
+| AI model | Meta Model API (Muse Spark) by default, or Google Gemini, chosen with `MODEL_PROVIDER` |
+| Hosting | Web app on Vercel, API on Render (Docker) |
+| Tests | 273 API tests with Vitest. They need no API key and no network |
 
-## Run it locally
+## Architecture
 
-Requires **Node 22.13+**.
+One repository with two apps. The web app runs in the browser and calls the API over HTTPS. The model never decides what is risky: it reads the paper and writes the wording, while plain code decides which flags fire.
 
-```bash
-npm install                                  # installs both apps from the root
-cp apps/api/.env.example apps/api/.env       # add MODEL_API_KEY (or GEMINI_API_KEY)
-cp apps/web/.env.example apps/web/.env.local # leave VITE_API_BASE_URL empty locally
-npm run dev                                  # API on :8080, web on http://localhost:5173
+```mermaid
+flowchart LR
+    U[Phone browser<br/>ReadAm web app<br/>Vercel] -- photo or PDF --> V
+    subgraph API[ReadAm API on Render]
+        V[Validate<br/>type, size, pages] --> N[Normalise<br/>upright JPEG pages]
+        N --> X[Extract<br/>model reads the fields]
+        X --> R[Rule engine<br/>decides the flags]
+        R --> E[Explain<br/>model writes English or Pidgin]
+    end
+    X <--> M[(Model API<br/>Meta or Gemini)]
+    E <--> M
+    E -- summary, flags, checklist --> U
 ```
 
-| Script | Does |
+1. The web app shrinks photos on the phone and sends one file with the document type and language.
+2. The API checks the real file type, size and page count, then turns every page into an upright JPEG.
+3. The model reads the fields, each with a confidence score and the source text.
+4. The rule engine decides which flags fire and how serious they are, and builds the checklist.
+5. The model writes the summary and explanations. If that fails, fixed English or Pidgin copy is used, so the result still arrives.
+
+## Getting started
+
+**Prerequisites:** Node.js 22.13 or later, and an API key for the Meta Model API or Google Gemini.
+
+Clone this repository, then from its root folder run:
+
+```bash
+npm install
+cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env.local
+```
+
+Set at least the model key in `apps/api/.env`. Every variable has a default or can stay empty; the example files explain each one.
+
+| File | Variables |
 |---|---|
-| `npm run dev` | Runs the API and the web app together |
-| `npm run dev:web` / `npm run dev:api` | Runs one app |
+| `apps/api/.env` | `MODEL_PROVIDER`, `MODEL_API_KEY`, `GEMINI_API_KEY`, `MODEL_ID`, `MODEL_REASONING_EFFORT`, `MODEL_THINKING_LEVEL`, `FRONTEND_ORIGIN`, `PORT`, `RATE_LIMIT_PER_HOUR`, `EXPLAIN_RATE_LIMIT_PER_HOUR`, `COMPARE_RATE_LIMIT_PER_HOUR`, `MESSAGE_RATE_LIMIT_PER_HOUR`, `RESULT_TTL_SECONDS`, `RESULT_CACHE_MAX`, `MODEL_TIMEOUT_MS`, `REQUEST_TIMEOUT_MS`, `COMPARE_TIMEOUT_MS`, `TRUST_PROXY`, `BLUR_THRESHOLD`, `LOG_LEVEL` |
+| `apps/web/.env.local` | `VITE_API_BASE_URL` (leave empty locally: the dev server forwards `/api` to the local API) |
+
+Run from the repository root:
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Runs the API (port 8080) and the web app (http://localhost:5173) together |
+| `npm run dev:api` / `npm run dev:web` | Runs one app |
 | `npm run build` | Builds both apps |
 | `npm run typecheck` | Type-checks both apps |
 | `npm test` | Runs the API tests |
 
-Always run `npm install` from the repo root; there is one lockfile. To add a package to one app: `npm install <pkg> -w @readam/web` (or `-w @readam/api`).
+**Deploying:**
+- **Web app (Vercel):** set the root directory to `apps/web` and `VITE_API_BASE_URL` to the API URL.
+- **API (Render):** use the Docker runtime with Dockerfile path `apps/api/Dockerfile` and the repository root as the build context. Set the model key and set `FRONTEND_ORIGIN` to the web app URL.
 
-## Deploying
+## Security and privacy
 
-- **Web (Vercel):** set the project's Root Directory to `apps/web` and `VITE_API_BASE_URL` to the API's URL.
-- **API (Render, Railway or Docker):** build from the repo root with `docker build -f apps/api/Dockerfile -t readam-api .`, set the model key, and set `FRONTEND_ORIGIN` to the web app's URL.
+- **No keys in the repo:** keys live only in `.env` files, which git ignores. Only `.env.example` files with empty values are committed. The model key is used only by the API and never reaches the browser.
+- **Uploads stay in memory:** files are never written to disk or stored. Page images are dropped as soon as the fields are read.
+- **Short-lived results:** the API keeps the fields and flags (never images) in memory for 10 minutes by default, so the language switch and message drafts work. There are no accounts and no database.
+- **Logs carry no document content:** no document text, names, file names or model output.
+- **Hardened API:** only the frontend's own address may call it (CORS), security headers (helmet), per-IP rate limits, real file-type checks, and `no-store` caching on results.
+- **Not legal advice:** ReadAm never calls a document legal, illegal, valid or fraudulent, and never says it is safe to sign. It helps you ask better questions before you pay.
 
-## Repository
+## Scalability and next steps
 
-```
-apps/
-  web/   the PWA: upload, results, compare, read aloud, registry guides   (README: apps/web/README.md)
-  api/   the API: validation, extraction, rule engine, explanations       (README: apps/api/README.md)
-```
+- **Deployed:** the web app is on Vercel and the API on Render, both built from this repository.
+- **More instances:** move the 10-minute result cache from memory to a shared store such as Redis, so the API can run on several instances.
+- **More languages:** Efik, Yoruba, Hausa and Igbo, and a review of the Pidgin copy by native speakers.
+- **More states and documents:** registry guides beyond Cross River and Lagos, and more document types, such as a Certificate of Occupancy.
+- **Lawyer referral:** let users send the PDF summary to a vetted local lawyer for a paid review.
 
-The app READMEs cover the API contract, every environment variable, the rule set and the tests in detail.
+## AI tools used
+
+We used Claude (Anthropic) for code cleanup and for adding clear comments to the codebase.
+
+Inside the product, ReadAm uses the Meta Model API or Google Gemini to read documents and write explanations.
+
+## Team
+
+| Name | Role |
+|---|---|
+| Adekeye Samuel Adebola | Frontend developer |
+| Adekanbi Emmanuel | Backend developer |
+
+## Acknowledgements
+
+Thanks to the **TCC Hackathon 2026**, **Tech Conference Calabar** and the **Calabar Tech Community**.
 
 ---
 
