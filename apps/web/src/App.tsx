@@ -351,6 +351,12 @@ export function App() {
 
   const current = result ?? compareResult;
 
+  // Which screen the app shows. When it changes (upload, then processing, then results), the new screen fades in
+  // gently instead of snapping into place. The upload screen keeps one key through its own steps.
+  const appPhase = mode === 'compare' ? comparePhase : state.phase;
+  const screenKind =
+    appPhase === 'processing' ? 'processing' : appPhase === 'success' ? 'results' : appPhase === 'error' ? 'error' : 'upload';
+
   return (
     <I18nContext.Provider value={i18n}>
       <div className="flex min-h-dvh flex-col">
@@ -369,7 +375,13 @@ export function App() {
         />
         {!online && appRoute ? <OfflineBanner /> : null}
         <main id="main" className="flex-1">
-          {screen}
+          {appRoute ? (
+            <div key={`${mode}-${screenKind}`} className="screen-enter">
+              {screen}
+            </div>
+          ) : (
+            screen
+          )}
         </main>
         {route.name === 'landing' ? null : <SiteFooter newTab={appRoute} />}
         <div className="sticky bottom-0 z-20">
