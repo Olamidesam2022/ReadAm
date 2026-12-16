@@ -4,6 +4,7 @@ import { Notice } from '../components/Notice';
 import { StageList, type StageStatus } from '../components/StageList';
 import { scaled } from '../lib/devFlags';
 import { useI18n } from '../lib/i18n';
+import { riseDelay, RISE_STEP_MS } from '../lib/motion';
 import type { FilledSlot } from '../state/compareFlow';
 import { useElapsed } from '../lib/useElapsed';
 import { WaitNotice } from '../components/WaitNotice';
@@ -34,12 +35,15 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
 
   return (
     <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl">
         {c.processingTitle}
       </h1>
-      <p className="mt-2 text-muted">{c.processingIntro}</p>
+      <p className="rise-in mt-2 text-muted" style={riseDelay(RISE_STEP_MS)}>
+        {c.processingIntro}
+      </p>
 
       <StageList
+        delayMs={2 * RISE_STEP_MS}
         stages={[
           ...slots.map((slot, index) => ({
             label: `${c.slotTitle(index + 1)}: ${t.docTypes[slot.docType].title}`,
@@ -55,14 +59,14 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
         {current < slots.length ? c.docAnnouncement(current + 1, slots.length) : c.comparingStage}
       </p>
 
-      <WaitNotice startedAt={startedAt} className="mt-4" />
+      <WaitNotice startedAt={startedAt} className="rise-in mt-4" />
       {elapsed >= scaled(SLOW_NOTICE_AT) ? (
-        <Notice tone="warning" role="status" className="mt-4">
+        <Notice tone="warning" role="status" className="rise-in mt-4">
           {t.slowNotice}
         </Notice>
       ) : null}
 
-      <div className="mt-6">
+      <div className="rise-in mt-6" style={riseDelay((3 + slots.length) * RISE_STEP_MS)}>
         <CancelButton
           title={c.cancelConfirmTitle}
           body={c.cancelConfirmBody}
