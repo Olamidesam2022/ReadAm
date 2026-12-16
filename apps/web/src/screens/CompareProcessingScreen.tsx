@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { CancelButton } from '../components/CancelButton';
+import { LogoMark } from '../components/LogoMark';
 import { Notice } from '../components/Notice';
 import { StageList, type StageStatus } from '../components/StageList';
 import { scaled } from '../lib/devFlags';
@@ -33,15 +34,18 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
 
   return (
     <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl">
+      <div className="logo-breathe mb-5 flex w-fit">
+        <LogoMark size={56} animated />
+      </div>
+      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl" style={riseDelay(3 * RISE_STEP_MS)}>
         {c.processingTitle}
       </h1>
-      <p className="rise-in mt-2 text-muted" style={riseDelay(RISE_STEP_MS)}>
+      <p className="rise-in mt-2 text-muted" style={riseDelay(4 * RISE_STEP_MS)}>
         {c.processingIntro}
       </p>
 
       <StageList
-        delayMs={2 * RISE_STEP_MS}
+        delayMs={5 * RISE_STEP_MS}
         stages={[
           ...slots.map((slot, index) => ({
             label: `${c.slotTitle(index + 1)}: ${t.docTypes[slot.docType].title}`,
@@ -64,7 +68,7 @@ export function CompareProcessingScreen({ slots, startedAt, onCancelConfirmed }:
         </Notice>
       ) : null}
 
-      <div className="rise-in mt-6" style={riseDelay((3 + slots.length) * RISE_STEP_MS)}>
+      <div className="rise-in mt-6" style={riseDelay((6 + slots.length) * RISE_STEP_MS)}>
         <CancelButton
           title={c.cancelConfirmTitle}
           body={c.cancelConfirmBody}

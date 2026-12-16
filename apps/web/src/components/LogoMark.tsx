@@ -7,23 +7,30 @@ const WHITE = '#ffffff';
 interface LogoMarkProps {
   size?: number;
   label?: string;
+  animated?: boolean;
   className?: string;
 }
 
-export function LogoMark({ size = 32, label, className }: LogoMarkProps) {
+export function LogoMark({ size = 32, label, animated = false, className }: LogoMarkProps) {
   const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true as const };
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width={size} height={size} focusable="false" className={cn('shrink-0', className)} {...a11y}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width={size} height={size} focusable="false" className={cn('shrink-0', animated && 'logo-enter', className)} {...a11y}>
       <rect width="100" height="100" rx="22" fill={GREEN} />
       <path
         d="M32 80 V22 H54 Q72 22 72 39 Q72 56 54 56 H32"
+        pathLength={1}
+        className={animated ? 'logo-draw' : undefined}
         fill="none"
         stroke={WHITE}
         strokeWidth="10"
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <polyline points="46,58 62,78 86,44" fill="none" stroke={GOLD} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
+      <polyline
+        points="46,58 62,78 86,44"
+        pathLength={1}
+        className={animated ? 'logo-draw logo-draw-late' : undefined}
+        fill="none" stroke={GOLD} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }

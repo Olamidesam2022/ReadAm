@@ -5,6 +5,7 @@ import { DOC_TYPE_ERROR_ID, DocTypePicker } from '../components/DocTypePicker';
 import { Dropzone, FILE_ERROR_ID, type DropzoneHandle } from '../components/Dropzone';
 import { PrivacyPopover } from '../components/PrivacyPopover';
 import { useI18n } from '../lib/i18n';
+import { riseDelay, RISE_STEP_MS } from '../lib/motion';
 import type { FlowAction, FlowState } from '../state/flow';
 
 interface UploadScreenProps {
@@ -53,11 +54,15 @@ export function UploadScreen({ state, dispatch, online, onFiles, onRemovePage, o
 
   return (
     <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl" style={riseDelay(RISE_STEP_MS)}>
         {t.headline}
       </h1>
-      <p className="mt-2 text-base text-muted">{t.intro}</p>
-      <div className="mt-6">{modeSwitch}</div>
+      <p className="rise-in mt-2 text-base text-muted" style={riseDelay(2 * RISE_STEP_MS)}>
+        {t.intro}
+      </p>
+      <div className="rise-in mt-6" style={riseDelay(3 * RISE_STEP_MS)}>
+        {modeSwitch}
+      </div>
 
       <form
         noValidate
@@ -68,15 +73,17 @@ export function UploadScreen({ state, dispatch, online, onFiles, onRemovePage, o
           dispatch({ type: 'SUBMIT', now: Date.now() });
         }}
       >
-        <DocTypePicker
-          ref={docTypeRef}
-          value={state.docType}
-          onChange={(docType) => dispatch({ type: 'SELECT_DOC_TYPE', docType })}
-          showError={state.docTypeError}
-          disabled={uploading}
-        />
+        <div className="rise-in" style={riseDelay(4 * RISE_STEP_MS)}>
+          <DocTypePicker
+            ref={docTypeRef}
+            value={state.docType}
+            onChange={(docType) => dispatch({ type: 'SELECT_DOC_TYPE', docType })}
+            showError={state.docTypeError}
+            disabled={uploading}
+          />
+        </div>
 
-        <div>
+        <div className="rise-in" style={riseDelay(5 * RISE_STEP_MS)}>
           <Dropzone
             ref={dropzoneRef}
             file={state.file}
@@ -98,7 +105,7 @@ export function UploadScreen({ state, dispatch, online, onFiles, onRemovePage, o
           </div>
         </div>
 
-        <div>
+        <div className="rise-in" style={riseDelay(6 * RISE_STEP_MS)}>
           <Button
             ref={analyseRef}
             type="submit"

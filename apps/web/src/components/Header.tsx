@@ -22,7 +22,7 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
   );
 
   return (
-    <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+    <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)] [view-transition-name:site-header]">
       <div className="mx-auto flex max-w-results flex-wrap items-center justify-between gap-2 px-4 py-2">
         {homeHref ? (
           <a href={homeHref} className="inline-flex min-h-touch items-center gap-2 rounded focus-ring" aria-label={t.wordmarkLabel}>

@@ -4,4 +4,4 @@ export function riseDelay(ms: number): CSSProperties {
   return { '--rise-delay': `${ms}ms` } as CSSProperties;
 }
 
-export const RISE_STEP_MS = 90;
+export const RISE_STEP_MS = 170;

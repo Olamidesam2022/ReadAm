@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { CancelButton } from '../components/CancelButton';
 import { FileThumb } from '../components/FileThumb';
+import { LogoMark } from '../components/LogoMark';
 import { Notice } from '../components/Notice';
 import { StageList, type StageStatus } from '../components/StageList';
 import { scaled } from '../lib/devFlags';
@@ -42,14 +43,17 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
 
   return (
     <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl">
+      <div className="logo-breathe mb-5 flex w-fit">
+        <LogoMark size={56} animated />
+      </div>
+      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl" style={riseDelay(3 * RISE_STEP_MS)}>
         {t.processingTitle}
       </h1>
-      <p className="rise-in mt-2 text-muted" style={riseDelay(RISE_STEP_MS)}>
+      <p className="rise-in mt-2 text-muted" style={riseDelay(4 * RISE_STEP_MS)}>
         {t.processingIntro}
       </p>
 
-      <div className="rise-in card mt-6 flex items-center gap-3 p-4" style={riseDelay(2 * RISE_STEP_MS)}>
+      <div className="rise-in card mt-6 flex items-center gap-3 p-4" style={riseDelay(5 * RISE_STEP_MS)}>
         <FileThumb file={file} size="lg" />
         <div className="min-w-0">
           <p className="truncate font-medium">{file.name}</p>
@@ -58,7 +62,7 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
       </div>
 
       <StageList
-        delayMs={3 * RISE_STEP_MS}
+        delayMs={6 * RISE_STEP_MS}
         stages={t.stages.map((label, index) => {
           const n = index + 1;
           const status: StageStatus = n < stage ? 'done' : n === stage ? 'active' : 'pending';
@@ -77,7 +81,7 @@ export function ProcessingScreen({ file, startedAt, onCancelConfirmed }: Process
         </Notice>
       ) : null}
 
-      <div className="rise-in mt-6" style={riseDelay((3 + t.stages.length) * RISE_STEP_MS)}>
+      <div className="rise-in mt-6" style={riseDelay((6 + t.stages.length) * RISE_STEP_MS)}>
         <CancelButton
           title={t.cancelConfirmTitle}
           body={t.cancelConfirmBody}
