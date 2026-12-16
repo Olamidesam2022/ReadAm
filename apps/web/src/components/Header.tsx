@@ -1,7 +1,8 @@
-import { CircleHelp, FileCheck2 } from 'lucide-react';
+import { CircleHelp } from 'lucide-react';
 import type { Lang } from '../api/schemas';
 import { useI18n } from '../lib/i18n';
 import { LanguageToggle } from './LanguageToggle';
+import { LogoMark } from './LogoMark';
 
 interface HeaderProps {
   onLangChange: (lang: Lang) => void;
@@ -16,9 +17,8 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
   const { t } = useI18n();
   const wordmark = (
     <>
-      <span className="inline-flex size-8 items-center justify-center rounded bg-primary text-white">
-        <FileCheck2 aria-hidden="true" className="size-5" />
-      </span>
+      {/* Hidden from screen readers: the "ReadAm" text beside it already names it. */}
+      <LogoMark size={32} />
       <span className="text-lg font-semibold tracking-tight text-ink">ReadAm</span>
     </>
   );
