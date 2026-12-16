@@ -1,8 +1,8 @@
 import { ERRORS, MESSAGES, errorBody, type ErrorCode, type Lang } from '../src/errors.js';
 import { postValidate, type ExplainInput } from '../src/pipeline/explain.js';
-import { buildChecklist, REGISTRY_LINE } from '../src/rules/checklists.js';
+import { buildChecklist, REGISTRY_LINE, translateChecklist } from '../src/rules/checklists.js';
 import { evaluate } from '../src/rules/engine.js';
-import { flagCopy } from '../src/rules/flagCopy.js';
+import { fallbackExplanation, flagCopy, flagCopyPcm } from '../src/rules/flagCopy.js';
 import {
   AnalyzeResponse,
   DISCLAIMER,
@@ -43,11 +43,6 @@ const pcmFlags: Record<string, { title: string; explanation: string }> = {
     title: 'Notice period no dey',
     explanation:
       'Di agreement no talk how much notice each side go give before di tenancy end. Dem fit tell you make you comot with small warning. Ask am: "How many months notice we go give each other, and fit we write am inside di agreement?"',
-  },
-  'T-DURATION-MISSING': {
-    title: 'Start date or how long e go last no clear',
-    explanation:
-      'Di agreement no clearly talk when di tenancy start or how long e go last, so e no clear when rent go due again or when e go end. Ask am: "When di tenancy go start, how long e go last, and fit we write am down?"',
   },
   'T-REPAIRS-UNCLEAR': {
     title: 'E no talk who go pay for repairs',
@@ -154,8 +149,8 @@ const scenarios: Scenario[] = [
     input: tenancyInput(partialTenancyFields()),
     readQuality: 'poor',
     summary: {
-      en: 'This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 4 points to check before you sign.',
-      pcm: 'Dis one resemble tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, for N180,000 per annum. Some part of di picture no clear, so we no see some details. Four things dey wey you suppose check before you sign.',
+      en: 'This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 5 points to check before you sign.',
+      pcm: 'Dis one resemble tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, for N180,000 per annum. Some part of di picture no clear, so we no see some details. Five things dey wey you suppose check before you sign.',
     },
   },
 ];
@@ -163,7 +158,8 @@ const scenarios: Scenario[] = [
 function copyFor(scenario: Scenario, lang: Lang): Copy {
   const flags: Copy['flags'] = {};
   for (const f of scenario.input.flags) {
-    const c = lang === 'en' ? enFlag(f.id) : pcmFlags[f.id];
+    // Hand-written Pidgin where it exists, else the static Pidgin copy from src/rules/flagCopy.ts.
+    const c = lang === 'en' ? enFlag(f.id) : (pcmFlags[f.id] ?? (flagCopyPcm[f.id] ? fallbackExplanation(f.id, 'pcm') : undefined));
     if (!c) throw new Error(`missing ${lang} copy for ${f.id}`);
     flags[f.id] = c;
   }
@@ -185,7 +181,7 @@ export function buildFixtures(): Map<string, unknown> {
         missing: f.missing,
       }));
       const checklist = scenario.input.checklist.map((c) => {
-        const text = lang === 'en' ? c.text : pcmChecklist[c.text];
+        const text = lang === 'en' ? c.text : (pcmChecklist[c.text] ?? translateChecklist(c.text, 'pcm'));
         if (!text) throw new Error(`missing pcm checklist copy for "${c.text}"`);
         return { id: c.id, text };
       });

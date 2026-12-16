@@ -3,6 +3,7 @@ import type { ErrorCode, Lang } from '../errors.js';
 import { ModelError } from '../llm/model.js';
 import { comparisonCopy, otherParty, type ComparisonResult } from '../rules/compare.js';
 import type { FiredFlag } from '../rules/engine.js';
+import { needsRegistryLine } from '../rules/checklists.js';
 import { fallbackExplanation, flagCopy } from '../rules/flagCopy.js';
 import { baseFlagId } from '../rules/flagIds.js';
 import type {
@@ -86,9 +87,11 @@ export function postValidateCompare(output: CompareExplainOutput, input: Compare
   if (allText.some((t) => BANNED.test(t))) return 'banned_wording';
   if (allText.some((t) => ACCUSING.test(t))) return 'accusing_wording';
 
-  const lastId = input.checklist.at(-1)?.id;
-  const last = output.checklist.find((c) => c.id === lastId);
-  if (!last || !/land registry/i.test(last.text)) return 'registry_line_missing';
+  if (needsRegistryLine(input.documents.map((d) => d.docType))) {
+    const lastId = input.checklist.at(-1)?.id;
+    const last = output.checklist.find((c) => c.id === lastId);
+    if (!last || !/land registry/i.test(last.text)) return 'registry_line_missing';
+  }
   return null;
 }
 
@@ -118,6 +121,7 @@ function buildPayload(input: CompareExplainInput): string {
           defaultTitle: copy?.title ?? baseFlagId(f.id),
           whatItMeans: copy?.explanation ?? null,
           suggestedQuestion: copy?.question ?? null,
+          readerConcern: f.reason ?? null,
           quote: f.quote,
           missing: f.missing,
         };

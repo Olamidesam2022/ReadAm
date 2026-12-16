@@ -141,19 +141,22 @@ export class AppError extends Error {
   readonly status: number;
   readonly retryable: boolean;
   readonly localizedMessage: Localized;
+  /** Optional machine-readable detail, such as the multer code (LIMIT_FILE_SIZE). Sent as error.reason. */
+  readonly reason: string | undefined;
 
-  constructor(code: ErrorCode, options: { message?: Localized; cause?: unknown } = {}) {
+  constructor(code: ErrorCode, options: { message?: Localized; cause?: unknown; reason?: string } = {}) {
     super(code, options.cause === undefined ? undefined : { cause: options.cause });
     this.name = 'AppError';
     this.code = code;
     this.status = ERRORS[code].status;
     this.retryable = ERRORS[code].retryable;
     this.localizedMessage = options.message ?? ERRORS[code].message;
+    this.reason = options.reason;
   }
 }
 
 export type ErrorBody = {
-  error: { code: ErrorCode; message: string; retryable: boolean };
+  error: { code: ErrorCode; message: string; retryable: boolean; reason?: string };
   requestId?: string;
 };
 
@@ -162,8 +165,10 @@ export function errorBody(
   lang: Lang = 'en',
   requestId?: string,
   message: Localized = ERRORS[code].message,
+  reason?: string,
 ): ErrorBody {
   const body: ErrorBody = { error: { code, message: message[lang], retryable: ERRORS[code].retryable } };
+  if (reason) body.error.reason = reason;
   if (requestId) body.requestId = requestId;
   return body;
 }

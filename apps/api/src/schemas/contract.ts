@@ -30,6 +30,18 @@ export const TenancyResponseFields = z.object({
   documentDate: FieldValue,
   witnessName: FieldValue,
   signatures: z.object({ landlord: z.boolean(), tenant: z.boolean(), witness: z.boolean() }),
+  // Added after the PRD contract (additive): rent paid upfront, kept apart from the tenancy duration, and more clauses.
+  advancePayment: FieldValue,
+  landlordNoticePeriod: FieldValue,
+  tenantNoticePeriod: FieldValue,
+  feesClause: FieldValue,
+  paymentClause: FieldValue,
+  entryClause: FieldValue,
+  terminationClause: FieldValue,
+  renewalClause: FieldValue,
+  disputeClause: FieldValue,
+  restrictionsClause: FieldValue,
+  utilitiesClause: FieldValue,
 });
 
 export const SaleResponseFields = z.object({
@@ -49,6 +61,9 @@ export const SaleResponseFields = z.object({
   documentDate: FieldValue,
   witnessName: FieldValue,
   signatures: z.object({ seller: z.boolean(), buyer: z.boolean(), witness: z.boolean() }),
+  // Added after the PRD contract (additive).
+  surveyPlanReference: FieldValue,
+  otherCharges: FieldValue,
 });
 
 export const SurveyPlanResponseFields = z.object({
@@ -219,7 +234,13 @@ export const MessageResponse = z.object({
 });
 
 export const ErrorResponse = z.object({
-  error: z.object({ code: z.string(), message: z.string(), retryable: z.boolean() }),
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    retryable: z.boolean(),
+    /** Optional detail, for example the multer code for upload errors (LIMIT_FILE_SIZE, LIMIT_FIELD_VALUE). */
+    reason: z.string().optional(),
+  }),
   requestId: z.string().optional(),
 });
 
@@ -277,6 +298,17 @@ export function toTenancyResponseFields(f: TenancyFields, cfg: RulesConfig = rul
       tenant: signed(f.signatures.tenant, cfg),
       witness: signed(f.signatures.witness, cfg),
     },
+    advancePayment: v(f.advancePayment),
+    landlordNoticePeriod: v(f.landlordNoticePeriod),
+    tenantNoticePeriod: v(f.tenantNoticePeriod),
+    feesClause: v(f.feesClause),
+    paymentClause: v(f.paymentClause),
+    entryClause: v(f.entryClause),
+    terminationClause: v(f.terminationClause),
+    renewalClause: v(f.renewalClause),
+    disputeClause: v(f.disputeClause),
+    restrictionsClause: v(f.restrictionsClause),
+    utilitiesClause: v(f.utilitiesClause),
   };
 }
 
@@ -304,6 +336,8 @@ export function toSaleResponseFields(f: SaleFields, cfg: RulesConfig = rulesConf
       buyer: signed(f.signatures.buyer, cfg),
       witness: signed(f.signatures.witness, cfg),
     },
+    surveyPlanReference: v(f.surveyPlanReference),
+    otherCharges: v(f.otherCharges),
   };
 }
 

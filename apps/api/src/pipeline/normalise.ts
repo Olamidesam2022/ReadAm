@@ -1,7 +1,5 @@
-import convertHeic from 'heic-convert';
-import { pdf } from 'pdf-to-img';
-import sharp from 'sharp';
 import { AppError } from '../errors.js';
+import { loadHeicConvert, loadPdf, loadSharp } from '../lazy.js';
 import type { ValidatedFile } from './validate.js';
 
 /**
@@ -14,6 +12,7 @@ export const JPEG_QUALITY = 85;
 const PDF_RENDER_SCALE = 2; // about 144 dpi, readable for the model and under the 2000 px cap for A4
 
 async function toJpeg(input: Buffer): Promise<Buffer> {
+  const sharp = await loadSharp();
   return sharp(input, { failOn: 'error' })
     .rotate() // applies the EXIF orientation, then drops it
     .flatten({ background: '#ffffff' }) // transparent PNGs become white, not black
@@ -27,6 +26,7 @@ async function toJpeg(input: Buffer): Promise<Buffer> {
  * The kernel output is offset by 128 so negative responses are not clipped to zero.
  */
 export async function blurScore(jpeg: Buffer): Promise<number> {
+  const sharp = await loadSharp();
   const stats = await sharp(jpeg)
     .greyscale()
     .resize({ width: 1000, height: 1000, fit: 'inside', withoutEnlargement: true })
@@ -40,6 +40,7 @@ export async function normalise(file: ValidatedFile, options: { blurThreshold: n
   try {
     if (file.kind === 'pdf') {
       const pages: Buffer[] = [];
+      const pdf = await loadPdf();
       const doc = await pdf(new Uint8Array(file.buffer), { scale: PDF_RENDER_SCALE, docInitParams: { verbosity: 0 } });
       try {
         for await (const png of doc) pages.push(await toJpeg(png));
@@ -51,7 +52,7 @@ export async function normalise(file: ValidatedFile, options: { blurThreshold: n
 
     const source =
       file.kind === 'heic'
-        ? Buffer.from(await convertHeic({ buffer: new Uint8Array(file.buffer), format: 'JPEG', quality: 0.92 }))
+        ? Buffer.from(await (await loadHeicConvert())({ buffer: new Uint8Array(file.buffer), format: 'JPEG', quality: 0.92 }))
         : file.buffer;
     const jpeg = await toJpeg(source);
 

@@ -7,7 +7,7 @@ import { AuthorityLetterExtractionSchema, type AuthorityLetterExtraction } from 
 import type { CompareDocType } from '../schemas/fields.js';
 import { SaleExtractionSchema, type SaleExtraction } from '../schemas/sale.js';
 import { SurveyPlanExtractionSchema, type SurveyPlanExtraction } from '../schemas/surveyPlan.js';
-import { TenancyExtractionSchema, type TenancyExtraction } from '../schemas/tenancy.js';
+import { TenancyExtractionSchema, type TenancyExtraction, type TenancyFields } from '../schemas/tenancy.js';
 import type { Deadline } from './timeout.js';
 
 /**
@@ -88,6 +88,31 @@ function cleanStrings<T>(value: T): T {
   return value;
 }
 
+/** Words in a duration value that mean it is really an advance payment. */
+const ADVANCE_WORDS = /\b(in\s+advance|advance|upfront|up-front|up\s+front|rent)\b/i;
+/** "two (2) years' rent in advance" inside the duration's source sentence. */
+const PERIOD_OF_RENT_IN_ADVANCE =
+  /\b(?:years?|months?)['’]?\s+(?:of\s+)?rent\s+(?:in\s+advance|upfront|up-front|up\s+front|advance)\b/i;
+/** Words that show a sentence does state the tenancy term, so its duration is kept. */
+const TERM_WORDS = /\b(term|tenancy\s+of|tenancy\s+for|period\s+of|lease\s+of|lease\s+for)\b/i;
+const EMPTY = { value: null, confidence: 0, sourceText: null };
+
+/**
+ * Keeps the tenancy term apart from rent paid in advance. A model can read "two (2) years rent in advance"
+ * as the duration of a one-year tenancy. When the duration's own words talk about advance rent, they are
+ * moved to advancePayment (if that is empty) and the duration is cleared, so it is never shown as the term.
+ */
+export function separateAdvanceFromDuration(f: TenancyFields): TenancyFields {
+  const value = f.duration.value;
+  if (!value) return f;
+  const source = f.duration.sourceText ?? '';
+  // The value itself talks about rent in advance, or its sentence does and names no tenancy term.
+  const looksLikeAdvance = ADVANCE_WORDS.test(value) || (PERIOD_OF_RENT_IN_ADVANCE.test(source) && !TERM_WORDS.test(source));
+  if (!looksLikeAdvance) return f;
+  const advanceEmpty = !f.advancePayment.value;
+  return { ...f, duration: { ...EMPTY }, advancePayment: advanceEmpty ? f.duration : f.advancePayment };
+}
+
 export async function extract<D extends CompareDocType>(deps: StepDeps, docType: D, pages: Buffer[]): Promise<ExtractionOf<D>> {
   const schema: z.ZodType<Extraction['result']> = EXTRACTORS[docType].schema;
   const systemInstruction = loadPrompt(EXTRACTORS[docType].prompt);
@@ -123,6 +148,11 @@ export async function extract<D extends CompareDocType>(deps: StepDeps, docType:
   if (!parsed) throw new AppError('MODEL_FAILURE');
   if (parsed.readQuality === 'unreadable') throw new AppError('UNREADABLE_IMAGE');
   if (!parsed.looksLikeChosenType) throw new AppError('WRONG_DOC_TYPE');
+
+  if (docType === 'tenancy') {
+    const tenancy = parsed as TenancyExtraction;
+    parsed = { ...tenancy, fields: separateAdvanceFromDuration(tenancy.fields) };
+  }
 
   // The schema was picked by docType, so the result belongs to the same variant.
   return { docType, result: parsed } as ExtractionOf<D>;

@@ -19,6 +19,14 @@ const PATTERN = new RegExp(
 const BARE_UNIT = /\b(?:a|one)?\s*(fortnight|quarter)\b/i;
 
 export function parseNoticeDays(text: string | null | undefined): number | null {
+  return parsePeriodDays(text, 'shortest');
+}
+
+/**
+ * Every period in the text, in days. 'longest' is for rent paid in advance and tenancy terms
+ * ("two (2) years rent in advance" -> 730), 'shortest' for notice periods.
+ */
+export function parsePeriodDays(text: string | null | undefined, pick: 'shortest' | 'longest'): number | null {
   if (!text) return null;
   const lower = text.toLowerCase();
   const found: number[] = [];
@@ -35,5 +43,6 @@ export function parseNoticeDays(text: string | null | undefined): number | null 
     if (bare?.[1]) found.push(UNIT_DAYS[bare[1]] ?? 0);
   }
   const positive = found.filter((d) => d > 0);
-  return positive.length ? Math.min(...positive) : null;
+  if (!positive.length) return null;
+  return pick === 'shortest' ? Math.min(...positive) : Math.max(...positive);
 }

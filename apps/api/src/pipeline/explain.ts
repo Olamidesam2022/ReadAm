@@ -1,6 +1,7 @@
 import type { Lang } from '../errors.js';
 import { ModelError } from '../llm/model.js';
-import { fallbackExplanation, flagCopy } from '../rules/flagCopy.js';
+import { checklistHasStaticCopy, needsRegistryLine, translateChecklist } from '../rules/checklists.js';
+import { fallbackExplanation, flagCopy, flagCopyPcm, hasStaticCopy } from '../rules/flagCopy.js';
 import type { FiredFlag } from '../rules/engine.js';
 import type {
   ChecklistItem,
@@ -15,7 +16,8 @@ import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './e
 /**
  * Step 5, explain (backend tab section 4): one model call that sees only the fired flags,
  * the extracted fields and the language. Output is schema-checked and post-validated;
- * after two failures the static English copy is used. This step never fails the request.
+ * after two failures the static copy is used (Pidgin when asked for and available, else English).
+ * This step never fails the request.
  */
 
 type ExplainCommon = {
@@ -76,11 +78,26 @@ export function postValidate(output: ExplainOutput, input: ExplainInput): string
   ];
   if (allText.some((t) => BANNED.test(t))) return 'banned_wording';
 
-  const lastId = checklistIds[checklistIds.length - 1];
-  const last = output.checklist.find((c) => c.id === lastId);
-  if (!last || !/land registry/i.test(last.text)) return 'registry_line_missing';
+  // Land documents end with the land registry line; tenancies do not have one.
+  if (needsRegistryLine([input.docType])) {
+    const lastId = checklistIds[checklistIds.length - 1];
+    const last = output.checklist.find((c) => c.id === lastId);
+    if (!last || !/land registry/i.test(last.text)) return 'registry_line_missing';
+  }
+
+  if (input.lang === 'pcm' && looksUntranslated(output, input)) return 'not_translated';
 
   return null;
+}
+
+const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Pidgin was asked for, but the checklist and flag titles came back exactly as the English input. */
+function looksUntranslated(output: ExplainOutput, input: ExplainInput): boolean {
+  const inputText = new Map(input.checklist.map((c) => [c.id, c.text]));
+  const checklistSame = output.checklist.length > 0 && output.checklist.every((c) => same(c.text, inputText.get(c.id) ?? ''));
+  const titlesSame = output.flags.every((f) => same(f.title, flagCopy[f.id]?.title ?? ''));
+  return checklistSame && titlesSame;
 }
 
 function buildPayload(input: ExplainInput): string {
@@ -97,8 +114,11 @@ function buildPayload(input: ExplainInput): string {
       id: f.id,
       severity: f.severity,
       defaultTitle: flagCopy[f.id]?.title ?? f.id,
+      ...(input.lang === 'pcm' && flagCopyPcm[f.id] ? { pidginTitle: flagCopyPcm[f.id]?.title } : {}),
       whatItMeans: flagCopy[f.id]?.explanation ?? null,
       suggestedQuestion: flagCopy[f.id]?.question ?? null,
+      /** Fallback flags only: why the document reader found this clause unfair. */
+      readerConcern: f.reason ?? null,
       quote: f.quote,
       missing: f.missing,
     })),
@@ -109,6 +129,7 @@ function buildPayload(input: ExplainInput): string {
 }
 
 function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResult, 'usedFallback' | 'lang'> {
+  // English titles are the fixed rule titles, so a title always names the same issue as its id.
   const byId = new Map(output.flags.map((f) => [f.id, f]));
   const textById = new Map(output.checklist.map((c) => [c.id, c.text]));
   const labelById = new Map((output.keyDates ?? []).map((k) => [k.id, k.label.trim()]));
@@ -121,7 +142,7 @@ function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResul
       return {
         id: f.id,
         severity: f.severity,
-        title: copy?.title.trim() ?? f.id,
+        title: (input.lang === 'en' ? flagCopy[f.id]?.title : undefined) ?? copy?.title.trim() ?? f.id,
         explanation: copy?.explanation.trim() ?? '',
         quote: f.quote,
         missing: f.missing,
@@ -135,7 +156,8 @@ function assemble(output: ExplainOutput, input: ExplainInput): Omit<ExplainResul
 
 const val = (field: { value: string | null }) => field.value;
 
-export function fallbackSummary(input: ExplainInput): string {
+export function fallbackSummary(input: ExplainInput, lang: Lang = 'en'): string {
+  if (lang === 'pcm') return fallbackSummaryPcm(input);
   const sentences: string[] = [];
   if (input.docType === 'tenancy') {
     const f = input.fields;
@@ -178,16 +200,75 @@ export function fallbackSummary(input: ExplainInput): string {
   return sentences.join(' ');
 }
 
+function fallbackSummaryPcm(input: ExplainInput): string {
+  const sentences: string[] = [];
+  if (input.docType === 'tenancy') {
+    const f = input.fields;
+    const landlord = val(f.landlord) ?? 'landlord wey dem no name';
+    const tenant = val(f.tenant) ?? 'tenant wey dem no name';
+    const property = val(f.property);
+    sentences.push(`Dis na tenancy agreement between ${landlord} and ${tenant}${property ? ` for ${property}` : ''}.`);
+    const rent = val(f.rentAmount);
+    const frequency = val(f.rentFrequency);
+    if (rent) {
+      const addFrequency = frequency && !rent.toLowerCase().includes(frequency.toLowerCase());
+      sentences.push(`Di rent na ${rent}${addFrequency ? `, ${frequency}` : ''}.`);
+    }
+    const duration = val(f.duration);
+    const start = val(f.startDate);
+    if (duration) sentences.push(`Di tenancy na for ${duration}${start ? `, e go start ${start}` : ''}.`);
+  } else {
+    const f = input.fields;
+    const kind = f.docKind.value === 'deed' ? 'deed of assignment' : 'receipt of sale';
+    const seller = val(f.seller) ?? 'seller wey dem no name';
+    const buyer = val(f.buyer) ?? 'buyer wey dem no name';
+    const property = val(f.property);
+    sentences.push(`Dis na ${kind} for ${property ? `land for ${property}` : 'one plot of land'}, from ${seller} to ${buyer}.`);
+    const price = val(f.price);
+    const paid = val(f.amountPaid);
+    if (price) sentences.push(`Di price wey dem write na ${price}.`);
+    if (paid) sentences.push(`Di money wey dem pay na ${paid}.`);
+  }
+
+  const n = input.flags.length;
+  const high = input.flags.filter((f) => f.severity === 'high').length;
+  const action = input.docType === 'tenancy' ? 'sign' : 'pay';
+  if (n === 0) {
+    sentences.push(`We no see any big red flag, but still read every clause before you ${action}.`);
+  } else {
+    const points = n === 1 ? '1 thing' : `${n} things`;
+    const highPart = high > 0 ? `, ${high} of dem serious` : '';
+    sentences.push(`We see ${points} wey you suppose check before you ${action}${highPart}.`);
+  }
+  return sentences.join(' ');
+}
+
+/** Static Pidgin key-date labels by type. An "other" date keeps the label the document reader gave it. */
+const PCM_KEY_DATE_LABELS: Partial<Record<KeyDate['type'], string>> = {
+  rent_due: 'Rent go due',
+  tenancy_end: 'Tenancy go end',
+  notice_deadline: 'Last day to give notice',
+  payment_due: 'Payment go due',
+  document_date: 'Di date wey dem make di paper',
+};
+
+/** The static copy. Pidgin when Pidgin was asked for and every flag and checklist item has Pidgin copy, else English. */
 export function fallbackExplain(input: ExplainInput): ExplainResult {
+  const lang: Lang =
+    input.lang === 'pcm' && hasStaticCopy(input.flags.map((f) => f.id), 'pcm') && checklistHasStaticCopy(input.checklist, 'pcm')
+      ? 'pcm'
+      : 'en';
   return {
-    lang: 'en',
-    summary: fallbackSummary(input),
+    lang,
+    summary: fallbackSummary(input, lang),
     flags: input.flags.map((f) => {
-      const { title, explanation } = fallbackExplanation(f.id);
+      const { title, explanation } = fallbackExplanation(f.id, lang);
       return { id: f.id, severity: f.severity, title, explanation, quote: f.quote, missing: f.missing };
     }),
-    checklist: input.checklist.map((c) => ({ ...c })),
-    ...(input.keyDates ? { keyDates: input.keyDates.map((k) => ({ ...k })) } : {}),
+    checklist: input.checklist.map((c) => ({ id: c.id, text: translateChecklist(c.text, lang) })),
+    ...(input.keyDates
+      ? { keyDates: input.keyDates.map((k) => ({ ...k, label: (lang === 'pcm' ? PCM_KEY_DATE_LABELS[k.type] : undefined) ?? k.label })) }
+      : {}),
     usedFallback: true,
   };
 }
@@ -232,6 +313,7 @@ export async function explain(deps: StepDeps, input: ExplainInput): Promise<Expl
     deps.log.warn({ step: 'explain', attempt, reason, status }, 'explain attempt failed');
   }
 
-  deps.log.warn({ step: 'explain', fallback: true }, 'using static English fallback copy');
-  return fallbackExplain(input);
+  const fallback = fallbackExplain(input);
+  deps.log.warn({ step: 'explain', fallback: true, lang: fallback.lang }, 'using static fallback copy');
+  return fallback;
 }

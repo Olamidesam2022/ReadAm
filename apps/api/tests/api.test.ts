@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ModelError } from '../src/llm/model.js';
 import { AnalyzeResponse, DISCLAIMER, ErrorResponse, ExplainResponse } from '../src/schemas/contract.js';
-import { buildTestApp, makeJpeg, makePdf, makePng, modelDown } from './helpers.js';
+import { buildTestApp, makeJpeg, makePdf, makePng, modelDown, payloadOf } from './helpers.js';
 import { saleExtraction, sampleATenancyFields, sampleCSaleFields, tenancyExtraction } from './samples.js';
 
 let jpeg: Buffer;
@@ -55,6 +55,8 @@ describe('POST /api/analyze: success', () => {
     // Flag-linked items come first, in flag order.
     expect(body.checklist.slice(0, 2).map((c) => c.id)).toEqual(['C-1', 'C-2']);
     expect(body.checklist[1]?.text).toBe('Ask for a written notice clause before you sign.');
+    // The land registry line is for land documents only.
+    expect(body.checklist.some((c) => /land registry/i.test(c.text))).toBe(false);
 
     if (body.docType !== 'tenancy') throw new Error('expected tenancy');
     expect(body.fields.landlord).toEqual({ value: 'Mr A. Okon', confidence: 0.92 });
@@ -238,14 +240,37 @@ describe('POST /api/analyze: validation order and errors', () => {
 describe('explain step fallback', () => {
   it('uses the static English copy when only the explain step fails', async () => {
     const { app, model } = buildTestApp({ model: { explain: [modelDown()] } });
-    const res = await analyze(app, jpeg, { lang: 'pcm' });
+    const res = await analyze(app, jpeg, { lang: 'en' });
     expect(res.status).toBe(200);
     const body = AnalyzeResponse.parse(res.body);
-    expect(body.lang).toBe('en'); // the copy really is English
+    expect(body.lang).toBe('en');
     expect(body.flags.map((f) => f.title)).toEqual(['Landlord can raise rent at will', 'No notice period stated']);
     expect(body.flags.every((f) => f.explanation.endsWith('?"'))).toBe(true);
     expect(body.summary).toMatch(/^This is a tenancy agreement between Mr A. Okon and Ada Bassey/);
     expect(model.counters.explain).toBe(2);
+  });
+
+  it('uses the static Pidgin copy for summary, flags and checklist when Pidgin was asked for', async () => {
+    const { app } = buildTestApp({ model: { explain: [modelDown()] } });
+    const body = AnalyzeResponse.parse((await analyze(app, jpeg, { lang: 'pcm' })).body);
+    expect(body.lang).toBe('pcm');
+    expect(body.summary).toMatch(/^Dis na tenancy agreement between Mr A. Okon and Ada Bassey/);
+    expect(body.flags.map((f) => f.title)).toEqual(['Landlord fit raise rent anyhow', 'Notice period no dey']);
+    expect(body.flags.every((f) => f.explanation.includes('Ask am: "') && f.explanation.endsWith('?"'))).toBe(true);
+    expect(body.checklist[1]?.text).toBe('Ask for notice clause wey dem write down before you sign.');
+    expect(body.checklist.some((c) => /land registry/i.test(c.text))).toBe(false); // tenancy: no registry line
+  });
+
+  it('rejects Pidgin output that is still in English, and falls back to Pidgin copy', async () => {
+    const english = (req: Parameters<typeof payloadOf>[0]) => {
+      const p = payloadOf<{ flags: Array<{ id: string; defaultTitle: string }>; checklist: Array<{ id: string; text: string }> }>(req, 'analysis');
+      return { summary: 'This is a tenancy.', flags: p.flags.map((f) => ({ id: f.id, title: f.defaultTitle, explanation: 'Why?' })), checklist: p.checklist };
+    };
+    const { app, model } = buildTestApp({ model: { explain: [english] } });
+    const body = AnalyzeResponse.parse((await analyze(app, jpeg, { lang: 'pcm' })).body);
+    expect(model.counters.explain).toBe(2);
+    expect(body.lang).toBe('pcm');
+    expect(body.flags[0]?.title).toBe('Landlord fit raise rent anyhow');
   });
 
   it('rejects model output that drops a flag, and falls back', async () => {

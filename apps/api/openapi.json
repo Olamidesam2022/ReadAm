@@ -176,6 +176,50 @@
                           "landlord": true,
                           "tenant": true,
                           "witness": true
+                        },
+                        "advancePayment": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "landlordNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "tenantNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "feesClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "paymentClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "entryClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "terminationClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "renewalClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "disputeClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "restrictionsClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "utilitiesClause": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
                       "summary": "You are renting a 2-bedroom flat at 14 Ikot Ekpene Rd, Calabar from Mr A. Okon for NGN 600,000 per year. The tenancy is for 1 year, starting 1st January 2027. There are 2 high-priority points to check before you sign.",
@@ -221,10 +265,6 @@
                         {
                           "id": "C-6",
                           "text": "Photograph the signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-7",
-                          "text": "Requirements differ between states, so confirm with your state land registry."
                         }
                       ],
                       "disclaimer": "This is information to help you ask better questions, not legal advice."
@@ -294,6 +334,50 @@
                           "landlord": true,
                           "tenant": true,
                           "witness": true
+                        },
+                        "advancePayment": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "landlordNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "tenantNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "feesClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "paymentClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "entryClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "terminationClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "renewalClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "disputeClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "restrictionsClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "utilitiesClause": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
                       "summary": "You wan rent 2-bedroom flat for 14 Ikot Ekpene Rd, Calabar from Mr A. Okon for NGN 600,000 per year. Di tenancy na for 1 year, e go start 1st January 2027. Two serious things dey wey you suppose check before you sign.",
@@ -339,10 +423,6 @@
                         {
                           "id": "C-6",
                           "text": "Snap di signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-7",
-                          "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
                         }
                       ],
                       "disclaimer": "This is information to help you ask better questions, not legal advice."
@@ -417,6 +497,14 @@
                           "seller": true,
                           "buyer": true,
                           "witness": true
+                        },
+                        "surveyPlanReference": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "otherCharges": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
                       "summary": "This is a receipt of sale for one plot (100ft by 50ft) at Ikot Ansa, Calabar Municipality. Chief Okon Edet, signing as family representative, received N3,000,000 from Emeka Nwosu. There are 3 high-priority points to check before you pay any more money.",
@@ -556,6 +644,14 @@
                           "seller": true,
                           "buyer": true,
                           "witness": true
+                        },
+                        "surveyPlanReference": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "otherCharges": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
                       "summary": "Dis na receipt for one plot (100ft by 50ft) for Ikot Ansa, Calabar Municipality. Chief Okon Edet, wey sign as family representative, collect N3,000,000 from Emeka Nwosu. Three serious things dey wey you suppose check before you pay any other money.",
@@ -690,6 +786,50 @@
                           "landlord": true,
                           "tenant": true,
                           "witness": true
+                        },
+                        "advancePayment": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "landlordNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "tenantNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "feesClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "paymentClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "entryClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "terminationClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "renewalClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "disputeClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "restrictionsClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "utilitiesClause": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
                       "summary": "You are renting Flat 3, 22 Marian Road, Calabar from Mrs Grace Udo for N450,000 per annum. The tenancy is for one (1) year, starting 1st February 2027, and either side must give three (3) months' notice. We did not find any major red flags. Still read every clause before you sign.",
@@ -710,10 +850,6 @@
                         {
                           "id": "C-4",
                           "text": "Photograph the signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-5",
-                          "text": "Requirements differ between states, so confirm with your state land registry."
                         }
                       ],
                       "disclaimer": "This is information to help you ask better questions, not legal advice."
@@ -783,15 +919,67 @@
                           "landlord": true,
                           "tenant": true,
                           "witness": true
+                        },
+                        "advancePayment": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "landlordNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "tenantNoticePeriod": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "feesClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "paymentClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "entryClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "terminationClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "renewalClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "disputeClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "restrictionsClause": {
+                          "value": null,
+                          "confidence": 0
+                        },
+                        "utilitiesClause": {
+                          "value": null,
+                          "confidence": 0
                         }
                       },
-                      "summary": "This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 4 points to check before you sign.",
+                      "summary": "This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 5 points to check before you sign.",
                       "flags": [
                         {
                           "id": "T-DURATION-MISSING",
                           "severity": "high",
-                          "title": "Start date or length of tenancy is missing",
-                          "explanation": "The agreement does not clearly say when the tenancy starts or how long it lasts, so it is unclear when rent is next due or when it ends. Ask: \"Can we write the start date and the length of the tenancy into the agreement?\"",
+                          "title": "Length of the tenancy is missing",
+                          "explanation": "The agreement does not clearly say how long the tenancy lasts, so it is unclear when it ends and when rent is next due. Ask: \"How long is this tenancy, and can we write the length into the agreement?\"",
+                          "quote": null,
+                          "missing": true
+                        },
+                        {
+                          "id": "T-START-DATE-MISSING",
+                          "severity": "medium",
+                          "title": "Start date is missing",
+                          "explanation": "The agreement does not say when the tenancy starts. Without a start date it is hard to work out when rent is due and when the tenancy ends. Ask: \"What date does the tenancy start, and can we write it into the agreement?\"",
                           "quote": null,
                           "missing": true
                         },
@@ -840,10 +1028,6 @@
                         {
                           "id": "C-5",
                           "text": "Photograph the signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-6",
-                          "text": "Requirements differ between states, so confirm with your state land registry."
                         }
                       ],
                       "disclaimer": "This is information to help you ask better questions, not legal advice."
@@ -1234,10 +1418,6 @@
                         {
                           "id": "C-6",
                           "text": "Snap di signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-7",
-                          "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
                         }
                       ]
                     }
@@ -1290,10 +1470,6 @@
                         {
                           "id": "C-6",
                           "text": "Photograph the signed agreement and keep one original copy."
-                        },
-                        {
-                          "id": "C-7",
-                          "text": "Requirements differ between states, so confirm with your state land registry."
                         }
                       ]
                     }
@@ -2202,6 +2378,237 @@
                       "witness"
                     ],
                     "additionalProperties": false
+                  },
+                  "advancePayment": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "landlordNoticePeriod": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "tenantNoticePeriod": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "feesClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "paymentClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "entryClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "terminationClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "renewalClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "disputeClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "restrictionsClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "utilitiesClause": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2218,7 +2625,18 @@
                   "repairsClause",
                   "documentDate",
                   "witnessName",
-                  "signatures"
+                  "signatures",
+                  "advancePayment",
+                  "landlordNoticePeriod",
+                  "tenantNoticePeriod",
+                  "feesClause",
+                  "paymentClause",
+                  "entryClause",
+                  "terminationClause",
+                  "renewalClause",
+                  "disputeClause",
+                  "restrictionsClause",
+                  "utilitiesClause"
                 ],
                 "additionalProperties": false
               },
@@ -2712,6 +3130,48 @@
                       "witness"
                     ],
                     "additionalProperties": false
+                  },
+                  "surveyPlanReference": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "otherCharges": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "confidence": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "confidence"
+                    ],
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -2730,7 +3190,9 @@
                   "governorConsentMentioned",
                   "documentDate",
                   "witnessName",
-                  "signatures"
+                  "signatures",
+                  "surveyPlanReference",
+                  "otherCharges"
                 ],
                 "additionalProperties": false
               },
@@ -3343,6 +3805,237 @@
                                 "witness"
                               ],
                               "additionalProperties": false
+                            },
+                            "advancePayment": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "landlordNoticePeriod": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "tenantNoticePeriod": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "feesClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "paymentClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "entryClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "terminationClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "renewalClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "disputeClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "restrictionsClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "utilitiesClause": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -3359,7 +4052,18 @@
                             "repairsClause",
                             "documentDate",
                             "witnessName",
-                            "signatures"
+                            "signatures",
+                            "advancePayment",
+                            "landlordNoticePeriod",
+                            "tenantNoticePeriod",
+                            "feesClause",
+                            "paymentClause",
+                            "entryClause",
+                            "terminationClause",
+                            "renewalClause",
+                            "disputeClause",
+                            "restrictionsClause",
+                            "utilitiesClause"
                           ],
                           "additionalProperties": false
                         },
@@ -3793,6 +4497,48 @@
                                 "witness"
                               ],
                               "additionalProperties": false
+                            },
+                            "surveyPlanReference": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "otherCharges": {
+                              "type": "object",
+                              "properties": {
+                                "value": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "confidence": {
+                                  "type": "number",
+                                  "minimum": 0,
+                                  "maximum": 1
+                                }
+                              },
+                              "required": [
+                                "value",
+                                "confidence"
+                              ],
+                              "additionalProperties": false
                             }
                           },
                           "required": [
@@ -3811,7 +4557,9 @@
                             "governorConsentMentioned",
                             "documentDate",
                             "witnessName",
-                            "signatures"
+                            "signatures",
+                            "surveyPlanReference",
+                            "otherCharges"
                           ],
                           "additionalProperties": false
                         },

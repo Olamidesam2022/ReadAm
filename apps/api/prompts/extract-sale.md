@@ -39,6 +39,8 @@ Field guide:
 - `amountPaid`: the amount paid on this document, with currency. If the document says it is a deposit or part payment, include those words in sourceText.
 - `paymentTerms`: any schedule or balance terms, for example "balance of N500,000 to be paid by June 2026".
 - `titleReference`: any title document, certificate of occupancy, registration number, or survey plan number mentioned.
+- `surveyPlanReference`: the survey plan number or reference, if the document mentions one (it may also appear in `titleReference`). Null if none.
+- `otherCharges`: any money besides the land price, as written: survey fee, documentation fee, legal or agency fee, family or community levy ("omonile"), with amounts if stated. Null if none. If one sum is said to include other charges ("N3,000,000 inclusive of survey and documentation"), copy that phrase.
 - `governorConsentMentioned`: true only if the document mentions the governor's consent. Otherwise false.
 - `documentDate`: the date of the document.
 - `witnessName`: the name of a witness, if written.
