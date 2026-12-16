@@ -60,7 +60,6 @@ const message = (app: App, body: Record<string, unknown>) =>
     .post('/api/message')
     .send({ recipient: 'landlord', channel: 'whatsapp', tone: 'polite', lang: 'en', ...body });
 
-/** A sale, a survey plan and an authority letter that all describe the same plot. */
 const consistentSet = () =>
   extractByType({
     sale: saleExtraction(cleanSaleFields()),
@@ -69,8 +68,6 @@ const consistentSet = () =>
   });
 
 const withKeyDates = (keyDates: unknown) => ({ ...tenancyExtraction(sampleATenancyFields()), keyDates });
-
-// ---------------------------------------------------------------------------
 
 describe('POST /api/analyze: keyDates', () => {
   const dates = [
@@ -87,7 +84,6 @@ describe('POST /api/analyze: keyDates', () => {
       { id: 'kd-1', label: 'Tenancy ends', type: 'tenancy_end', date: '2027-12-31', rawText: 'for a term of 1 year', confidence: 0.9 },
       { id: 'kd-2', label: 'Next rent due', type: 'rent_due', date: null, rawText: 'rent payable yearly in advance', confidence: 0.5 },
     ]);
-    // keyDates comes after checklist and before disclaimer.
     expect(Object.keys(res.body).slice(-2)).toEqual(['keyDates', 'disclaimer']);
     const cached = cache.get(body.requestId);
     expect(cached && cached.docType !== 'compare' ? cached.keyDates?.length : -1).toBe(2);
@@ -141,8 +137,6 @@ describe('POST /api/analyze: keyDates', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-
 describe('POST /api/compare: success', () => {
   it('compares a sale, a survey plan and an authority letter', async () => {
     const { app, cache, model } = buildTestApp({ model: { extract: [consistentSet()] } });
@@ -166,7 +160,6 @@ describe('POST /api/compare: success', () => {
     expect(body.comparisons[0]?.title).toBe('Name of the seller, landlord or owner');
     expect(body.checklist.at(-1)?.text).toBe(REGISTRY_LINE);
 
-    // Three extractions (one per document, each with its own prompt) and one explain call.
     expect(model.counters).toMatchObject({ extract: 3, compareExplain: 1 });
     expect(new Set(model.calls.map((c) => c.systemInstruction)).size).toBe(4);
 
@@ -185,7 +178,6 @@ describe('POST /api/compare: success', () => {
 
     expect(res.status).toBe(200);
     const body = CompareResponse.parse(res.body);
-    // The same type twice: ids stay unique across the response.
     expect(body.documents[0]?.flags.map((f) => f.id)).toEqual(['d0:S-TITLE-NOT-REFERENCED']);
     expect(body.documents[2]?.flags.map((f) => f.id)).toEqual(['d2:S-TITLE-NOT-REFERENCED']);
     expect(body.documents[0]?.flags[0]?.explanation.endsWith('?')).toBe(true);
@@ -303,8 +295,6 @@ describe('POST /api/compare: errors', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-
 describe('POST /api/explain: compare results', () => {
   it('re-explains a comparison in Pidgin, by document and as one flat list', async () => {
     const extract = extractByType({
@@ -328,8 +318,6 @@ describe('POST /api/explain: compare results', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-
 describe('POST /api/message', () => {
   it('drafts a WhatsApp message about the chosen flags, with no subject', async () => {
     const { app, model } = buildTestApp();
@@ -341,7 +329,6 @@ describe('POST /api/message', () => {
     expect(body.subject).toBeNull();
     expect(body.body).toMatch(/^Hello Mr A\. Okon\. How much notice/);
 
-    // Only the chosen flag is sent, and never the user's own name (the tenant).
     const sent = payloadOf<{ topics: Array<{ id: string }> }>(model.calls.at(-1)!, 'request');
     expect(sent.topics.map((t) => t.id)).toEqual(['T-NOTICE-MISSING']);
     expect(JSON.stringify(sent)).not.toMatch(/Ada Bassey/);

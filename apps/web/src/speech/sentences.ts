@@ -1,4 +1,3 @@
-/** Browsers cut off long utterances, so nothing longer than this is spoken in one go. */
 const MAX_CHARS = 220;
 
 // "Mr E. Okon" and "No. 4" are not the end of a sentence.
@@ -19,13 +18,11 @@ function splitLong(sentence: string): string[] {
   return parts;
 }
 
-/** Splits text into sentences. Joining the result gives back exactly the same text. */
 export function splitSentences(text: string): string[] {
   const sentences: string[] = [];
   let current = '';
   for (const piece of text.match(/[^.!?]*[.!?]+["'”’)]*\s*|[^.!?]+$/g) ?? [text]) {
     current += piece;
-    // A break needs a space after it, so "4.5" and "readam.ng" stay whole.
     if (/\s$/.test(piece) && !ABBREVIATION.test(current.trimEnd())) {
       sentences.push(current);
       current = '';

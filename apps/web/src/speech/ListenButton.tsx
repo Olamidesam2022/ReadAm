@@ -5,18 +5,15 @@ import { useSpeech, type SpeechBlock } from './SpeechProvider';
 
 interface ListenButtonProps {
   sourceId: string;
-  /** What will be read, for the button's accessible name. Leave out when the label says it all. */
   title?: string;
   label?: string;
   blocks: readonly SpeechBlock[];
   variant?: 'secondary' | 'ghost';
   disabled?: boolean;
   className?: string;
-  /** Marks the main button, which takes focus back when the player closes. */
   main?: boolean;
 }
 
-/** Starts and stops reading. Not shown at all where the browser cannot speak. */
 export function ListenButton({ sourceId, title, label, blocks, variant = 'ghost', disabled, className, main }: ListenButtonProps) {
   const { t } = useI18n();
   const speech = useSpeech();

@@ -1,10 +1,6 @@
 import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
 
-/**
- * Power of attorney or family authority letter extraction schema.
- * Only compared, never analysed alone.
- */
 export const AuthorityLetterFieldsSchema = z.object({
   grantor: text('Who gives the authority: the owner, the family or the family head, as written'),
   attorney: text('Who receives the authority to act, as written'),

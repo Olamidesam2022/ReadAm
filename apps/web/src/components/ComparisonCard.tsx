@@ -31,11 +31,9 @@ function StatusChip({ comparison }: { comparison: Comparison }) {
 
 interface ComparisonCardProps {
   comparison: Comparison;
-  /** One per document, in order: the column headings. */
   documents: ReadonlyArray<{ index: number; name: string }>;
 }
 
-/** Draws any comparison the API sends. It does not know which details exist. */
 export function ComparisonCard({ comparison, documents }: ComparisonCardProps) {
   const { t } = useI18n();
   const titleId = useId();

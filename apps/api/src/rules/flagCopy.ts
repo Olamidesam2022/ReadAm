@@ -1,8 +1,4 @@
-/**
- * Static English copy for every flag id: a title, a plain explanation and one question the user can ask.
- * Used as the default title sent to the explain prompt, and as the fallback when the explain step fails.
- * Wording rule: say "commonly causes disputes", never "illegal" or "invalid" (PRD section 10).
- */
+// Wording rule: say "commonly causes disputes", never "illegal" or "invalid".
 export type FlagCopy = { title: string; explanation: string; question: string };
 
 function unfair(clause: string, question: string): FlagCopy {
@@ -22,7 +18,6 @@ function unfairPcm(clause: string, question: string): FlagCopy {
 }
 
 export const flagCopy: Record<string, FlagCopy> = {
-  // ---- Tenancy ----
   'T-PARTIES-MISSING': {
     title: 'Landlord or tenant name is missing',
     explanation:
@@ -126,7 +121,6 @@ export const flagCopy: Record<string, FlagCopy> = {
     question: 'Can we agree that I pay only bills from my own tenancy, and can we read the meters on the day I move in?',
   },
 
-  // ---- Tenancy: fallback judgement (a clause the model found clearly unfair that no rule covers) ----
   'T-UNFAIR-RENT-REVIEW': unfair('rent review clause', 'Can we change the rent review clause so it is fair to both of us?'),
   'T-UNFAIR-DEPOSIT': unfair('deposit clause', 'Can we change the deposit terms so they are fair to both of us?'),
   'T-UNFAIR-REPAIRS': unfair('repairs clause', 'Can we agree a fair split of who pays for which repairs?'),
@@ -201,7 +195,6 @@ export const flagCopy: Record<string, FlagCopy> = {
     question: 'Can we write the date on the agreement when we sign it?',
   },
 
-  // ---- Sale ----
   'S-SELLER-MISSING': {
     title: 'Seller name is missing',
     explanation:
@@ -281,7 +274,6 @@ export const flagCopy: Record<string, FlagCopy> = {
     question: 'Can we write the date on the document when it is signed?',
   },
 
-  // ---- Survey plan (compare only) ----
   'V-OWNER-MISSING': {
     title: 'Owner name is not on the survey plan',
     explanation:
@@ -319,7 +311,6 @@ export const flagCopy: Record<string, FlagCopy> = {
     question: "Has this plan been charted at the surveyor-general's office, and can I see the record?",
   },
 
-  // ---- Power of attorney or family letter (compare only) ----
   'A-GRANTOR-MISSING': {
     title: 'It is not clear who gave the authority',
     explanation:
@@ -364,12 +355,8 @@ export const flagCopy: Record<string, FlagCopy> = {
   },
 };
 
-/**
- * Static Nigerian Pidgin copy for the analyze types (tenancy and sale), used when the explain step falls
- * back, so a Pidgin request still gets Pidgin. Not yet reviewed by a native speaker (PRD open question).
- */
+// Not yet reviewed by a native speaker.
 export const flagCopyPcm: Record<string, FlagCopy> = {
-  // ---- Tenancy ----
   'T-PARTIES-MISSING': {
     title: 'Landlord or tenant name no dey',
     explanation: 'Di agreement no clearly write di full name of landlord and tenant. Without full names, e go hard to show who agree to wetin.',
@@ -519,7 +506,6 @@ export const flagCopyPcm: Record<string, FlagCopy> = {
   'T-UNFAIR-RESTRICTIONS': unfairPcm('house rules', 'Fit we remove or reduce dis rules?'),
   'T-UNFAIR-UTILITIES': unfairPcm('bills clause', 'Fit we agree say I go pay only di bills wey I use?'),
 
-  // ---- Sale ----
   'S-SELLER-MISSING': {
     title: 'Seller name no dey',
     explanation: 'Di paper no clearly write di seller name. Without full name, e go hard to check who you dey pay.',
@@ -587,10 +573,6 @@ export const flagCopyPcm: Record<string, FlagCopy> = {
   },
 };
 
-/**
- * Fallback explanation: the plain explanation followed by the question (every explanation ends with a question).
- * Pidgin falls back to English for an id without Pidgin copy (the compare-only types).
- */
 export function fallbackExplanation(id: string, lang: 'en' | 'pcm' = 'en'): { title: string; explanation: string } {
   const copy = (lang === 'pcm' ? flagCopyPcm[id] : undefined) ?? flagCopy[id];
   if (!copy) {
@@ -602,6 +584,5 @@ export function fallbackExplanation(id: string, lang: 'en' | 'pcm' = 'en'): { ti
   return { title: copy.title, explanation: `${copy.explanation} ${ask}: "${copy.question}"` };
 }
 
-/** Whether every id has static copy in the language. */
 export const hasStaticCopy = (ids: readonly string[], lang: 'en' | 'pcm'): boolean =>
   ids.every((id) => (lang === 'pcm' ? flagCopyPcm : flagCopy)[id] !== undefined);

@@ -4,11 +4,6 @@ import type { SaleExtraction, SaleFields } from '../src/schemas/sale.js';
 import type { SurveyPlanExtraction, SurveyPlanFields } from '../src/schemas/surveyPlan.js';
 import type { TenancyExtraction, TenancyFields } from '../src/schemas/tenancy.js';
 
-/**
- * Extraction outputs for the five PRD demo samples (main tab section 12), as the model would return
- * them. Fictional names and addresses only. Used by the rule tests and to build fixtures/.
- */
-
 export const t = (value: string, sourceText: string = value, confidence = 0.92): TextField => ({
   value,
   confidence,
@@ -17,9 +12,6 @@ export const t = (value: string, sourceText: string = value, confidence = 0.92):
 export const none = (): TextField => ({ value: null, confidence: 0, sourceText: null });
 const sig = (present = true, confidence = 0.9) => ({ present, confidence });
 
-// ---- Tenancy ----
-
-/** Sample E: a clean, complete tenancy agreement. Fires no flags. */
 export function cleanTenancyFields(): TenancyFields {
   return {
     landlord: t('Mrs Grace Udo'),
@@ -61,7 +53,6 @@ export function cleanTenancyFields(): TenancyFields {
   };
 }
 
-/** Sample A: no notice period; rent reviewed "from time to time". Matches the PRD section 7 example. */
 export function sampleATenancyFields(): TenancyFields {
   return {
     ...cleanTenancyFields(),
@@ -83,7 +74,6 @@ export function sampleATenancyFields(): TenancyFields {
   };
 }
 
-/** Sample B: no witness; undated. */
 export function sampleBTenancyFields(): TenancyFields {
   return {
     ...cleanTenancyFields(),
@@ -93,7 +83,6 @@ export function sampleBTenancyFields(): TenancyFields {
   };
 }
 
-/** Partial result: read quality poor, several fields not found. */
 export function partialTenancyFields(): TenancyFields {
   return {
     ...cleanTenancyFields(),
@@ -103,7 +92,7 @@ export function partialTenancyFields(): TenancyFields {
     rentAmount: t('N180,000 per annum', 'N180,000 per annum', 0.55),
     rentFrequency: t('per annum', 'per annum', 0.55),
     startDate: none(),
-    duration: { value: '1 yr', confidence: 0.2, sourceText: '1 yr' }, // too unsure: treated as missing
+    duration: { value: '1 yr', confidence: 0.2, sourceText: '1 yr' },
     noticePeriod: none(),
     rentReviewClause: none(),
     depositClause: none(),
@@ -118,9 +107,6 @@ export const tenancyExtraction = (
   readQuality: TenancyExtraction['readQuality'] = 'good',
 ): TenancyExtraction => ({ readQuality, looksLikeChosenType: true, fields });
 
-// ---- Sale ----
-
-/** A clean deed of assignment: fires no flags. Base for the sale rule tests. */
 export function cleanSaleFields(): SaleFields {
   return {
     docKind: { value: 'deed', confidence: 0.95 },
@@ -148,7 +134,6 @@ export function cleanSaleFields(): SaleFields {
   };
 }
 
-/** Sample C: seller signs as family representative; vague boundaries; no title or survey plan. */
 export function sampleCSaleFields(): SaleFields {
   return {
     ...cleanSaleFields(),
@@ -172,7 +157,6 @@ export function sampleCSaleFields(): SaleFields {
   };
 }
 
-/** Sample D: deed of assignment without governor's consent; one witness space blank. */
 export function sampleDSaleFields(): SaleFields {
   return { ...cleanSaleFields(), governorConsentMentioned: false, blankWitnessLine: true };
 }
@@ -182,9 +166,6 @@ export const saleExtraction = (
   readQuality: SaleExtraction['readQuality'] = 'good',
 ): SaleExtraction => ({ readQuality, looksLikeChosenType: true, fields });
 
-// ---- Survey plan and authority letter (compare only) ----
-
-/** A clean survey plan for the same plot as cleanSaleFields(). Fires no flags and matches it. */
 export function cleanSurveyPlanFields(): SurveyPlanFields {
   return {
     ownerName: t('Mr Edet Okon Ita', 'PLAN SHEWING LANDED PROPERTY OF MR EDET OKON ITA'),
@@ -206,7 +187,6 @@ export const surveyPlanExtraction = (fields: SurveyPlanFields): SurveyPlanExtrac
   fields,
 });
 
-/** A clean family authority letter naming the seller in cleanSaleFields(). Fires no flags. */
 export function cleanAuthorityLetterFields(): AuthorityLetterFields {
   return {
     grantor: t('The Ita Family', 'We, the Ita Family of Satellite Town'),

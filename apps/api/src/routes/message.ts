@@ -6,11 +6,6 @@ import { draftMessage } from '../pipeline/message.js';
 import { Deadline, StepTimer } from '../pipeline/timeout.js';
 import { MessageRequest } from '../schemas/contract.js';
 
-/**
- * POST /api/message: JSON { requestId, flagIds, recipient, channel, tone, lang } -> { subject, body }.
- * Drafts a message about flags from an earlier /api/analyze or /api/compare result. The user edits
- * and sends it themselves. 400 for empty or unknown flag ids, 410 when the result has expired.
- */
 export function messageRouter(ctx: AppContext): Router {
   const router = Router();
   const { env, model, cache, logger } = ctx;

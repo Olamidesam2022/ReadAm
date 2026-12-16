@@ -10,23 +10,15 @@ import { ACCUSING } from './compareExplain.js';
 import { BANNED } from './explain.js';
 import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './extract.js';
 
-/**
- * /api/message: drafts a message the user can edit and send themselves, about the flags (or, for a
- * comparison, the mismatched details) they picked. One model call, post-validated, one retry.
- * There is no static fallback: on failure the request fails with MODEL_FAILURE and the user retries.
- */
-
 export const MessageOutputSchema = z.object({
   subject: z.string().nullable().describe('Email subject line. null for whatsapp and sms.'),
   body: z.string().trim().min(1).max(2000),
 });
 export type MessageOutput = z.infer<typeof MessageOutputSchema>;
 
-/** Above this, an SMS goes as more than 3 parts: the model is asked to stay well under it. */
 export const SMS_MAX_CHARS = 480;
 
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.-]+/;
-/** Nigerian mobile numbers (+234 or 0, then 7/8/9, then 0/1) and any long run of digits. */
 const PHONE = /(?:\+?234|\b0)[789][01](?:[\s-]?\d){8}\b|\d(?:[\s-]?\d){10,}/;
 
 type Topic = {
@@ -42,7 +34,6 @@ type Topic = {
 
 type Context = { docTypes: string[]; property: string | null; recipientName: string | null; topics: Topic[] };
 
-/** Looks up every requested id in the stored result. Throws BAD_REQUEST if any is unknown. */
 export function buildContext(cached: CachedResult, req: MessageRequest): Context {
   const topics: Topic[] = [];
   const unknown: string[] = [];

@@ -13,8 +13,6 @@ import { z } from 'zod';
 
 import { ModelError, type ModelClient, type ModelPart } from './model.js';
 
-/** The Gemini implementation of ModelClient. */
-
 export { ModelError, type GenerateJsonRequest, type ModelClient, type ModelErrorKind, type ModelPart } from './model.js';
 
 const BLOCKED_FINISH = new Set<string>([
@@ -28,8 +26,6 @@ const BLOCKED_FINISH = new Set<string>([
   FinishReason.LANGUAGE,
   FinishReason.OTHER,
 ]);
-
-// ---- Zod -> Gemini responseSchema ----
 
 type JsonSchema = {
   type?: string | string[];
@@ -55,7 +51,6 @@ const TYPE_MAP: Record<string, Type> = {
   boolean: Type.BOOLEAN,
 };
 
-/** Converts the JSON Schema that Zod emits into Gemini's OpenAPI-subset Schema. */
 export function jsonSchemaToGemini(js: JsonSchema): Schema {
   if (js.anyOf) {
     const nonNull = js.anyOf.filter((s) => s.type !== 'null');
@@ -104,8 +99,6 @@ export function toGeminiSchema(schema: z.ZodType): Schema {
   return converted;
 }
 
-// ---- client ----
-
 function toParts(parts: ModelPart[]): Part[] {
   return parts.map((p) =>
     'text' in p ? { text: p.text } : { inlineData: { mimeType: 'image/jpeg', data: p.jpeg.toString('base64') } },
@@ -116,7 +109,6 @@ export type GeminiOptions = {
   apiKey: string;
   modelId: string;
   thinkingLevel?: 'MINIMAL' | 'LOW' | 'MEDIUM' | 'HIGH';
-  /** Override the API host. Tests point this at a local stub server. */
   baseUrl?: string;
 };
 

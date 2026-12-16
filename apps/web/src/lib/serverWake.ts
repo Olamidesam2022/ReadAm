@@ -27,13 +27,11 @@ export function markServerAwake(): void {
   set('awake');
 }
 
-/** Starts waking the server. Safe to call more than once. */
 export function wakeServer(): void {
   if (state !== 'unknown' || typeof fetch === 'undefined') return;
   set('waking');
   const started = Date.now();
   const ping = () => {
-    // no-cors: any answer counts, even one the browser may not let the page read.
     fetch(`${env.apiBaseUrl}/health`, { mode: 'no-cors', cache: 'no-store', credentials: 'omit' })
       .then(() => set('awake'))
       .catch(() => {

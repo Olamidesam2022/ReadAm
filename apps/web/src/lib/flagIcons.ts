@@ -16,7 +16,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-/** Decoration only: an icon chosen from words in the flag id, with a default for anything new. */
 const TOPICS: ReadonlyArray<[RegExp, LucideIcon]> = [
   [/CONTRADICT/, Split],
   [/SIG|WITNESS/, PenLine],

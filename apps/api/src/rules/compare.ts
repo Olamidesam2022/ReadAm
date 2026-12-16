@@ -3,13 +3,6 @@ import { rulesConfig, type RulesConfig } from './config.js';
 import { isPresent, quoteOf, type FieldsByDocType, type Severity } from './engine.js';
 import { parseAmount } from './sale.js';
 
-/**
- * The comparison engine for /api/compare: plain deterministic code, never a model call.
- * It lines up the same detail across documents and decides match, mismatch or unverifiable.
- * A pair it cannot compare with confidence counts as unverifiable, never as a match.
- * The model only rewrites the wording, in the explain step.
- */
-
 export type ComparisonStatus = 'mismatch' | 'match' | 'unverifiable';
 export type ComparisonValue = { docIndex: number; value: string | null; quote: string | null };
 export type ComparisonResult = {
@@ -20,7 +13,6 @@ export type ComparisonResult = {
   values: ComparisonValue[];
 };
 
-/** One document as the comparison engine sees it. fields is null when the document could not be read. */
 export type CompareInputDoc = {
   [D in CompareDocType]: { index: number; docType: D; fields: FieldsByDocType[D] | null };
 }[CompareDocType];
@@ -34,11 +26,8 @@ type Detail = {
   severity: Severity;
   matcher: (a: string, b: string, cfg: RulesConfig) => Verdict;
   pick: Pickers;
-  /** Only compared when at least one document has this type, so the detail does not repeat another. */
   requires?: CompareDocType;
 };
-
-// ---- matchers ----
 
 const NAME_NOISE = new Set([
   'mr', 'mrs', 'miss', 'ms', 'master', 'madam', 'dr', 'chief', 'alhaji', 'alhaja', 'elder', 'pastor', 'rev', 'prince',
@@ -88,10 +77,6 @@ const LOCATION_NOISE = new Set([
   'building', 'shop', 'nigeria', 'sqm', 'square', 'metres', 'meters', 'm', 'ft', 'feet', 'all', 'that', 'a', 'an',
 ]);
 
-/**
- * Locations match when enough of the shorter description's words appear in the other.
- * Street numbers count: when both give numbers and share none, they are different places.
- */
 export function compareLocations(a: string, b: string, cfg: RulesConfig = rulesConfig): Verdict {
   const parse = (s: string) => words(s).filter((w) => !LOCATION_NOISE.has(w));
   const ta = parse(a);
@@ -115,7 +100,6 @@ const num = (s: string | undefined) => Number((s ?? '').replace(/,/g, ''));
 
 export type Area = { sqm: number } | { plots: number };
 
-/** Reads a plot size: square metres, hectares, acres, square feet, "60ft by 120ft", or a number of plots. */
 export function parseArea(text: string | null | undefined): Area | null {
   if (!text) return null;
   const t = text.toLowerCase();
@@ -163,8 +147,6 @@ export function compareAmounts(a: string, b: string, cfg: RulesConfig = rulesCon
   if (pa.currency && pb.currency && pa.currency !== pb.currency) return 'mismatch';
   return Math.abs(pa.value - pb.value) / Math.max(pa.value, pb.value) <= cfg.amountTolerance ? 'match' : 'mismatch';
 }
-
-// ---- the details compared ----
 
 export const COMPARED_DETAILS: Detail[] = [
   {
@@ -225,10 +207,6 @@ function pickField(detail: Detail, doc: CompareInputDoc): TextField | undefined 
   return pick && doc.fields ? pick(doc.fields) : undefined;
 }
 
-/**
- * Compares every detail held by at least two of the documents (an unreadable document still holds
- * the details of its type, so they show as unverifiable). Values list every document, in order.
- */
 export function compareDocuments(docs: readonly CompareInputDoc[], cfg: RulesConfig = rulesConfig): ComparisonResult[] {
   const results: ComparisonResult[] = [];
   for (const detail of COMPARED_DETAILS) {
@@ -271,8 +249,6 @@ export function compareDocuments(docs: readonly CompareInputDoc[], cfg: RulesCon
   }
   return results;
 }
-
-// ---- static English copy (the explain step rewrites it; it is also the fallback) ----
 
 type DetailCopy = { title: string; match: string; mismatch: string };
 
@@ -322,7 +298,6 @@ const COPY: Record<string, DetailCopy> = {
 
 export const UNVERIFIABLE_COPY = 'We could not find or compare this in every document. Check it against your original papers.';
 
-/** "the landlord" when every document is a tenancy agreement, otherwise "the seller". */
 export function otherParty(docTypes: readonly CompareDocType[]): string {
   return docTypes.every((t) => t === 'tenancy') ? 'the landlord' : 'the seller';
 }

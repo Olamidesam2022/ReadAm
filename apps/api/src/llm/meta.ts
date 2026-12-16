@@ -1,12 +1,6 @@
 import { z } from 'zod';
 import { ModelError, type ModelClient, type ModelPart } from './model.js';
 
-/**
- * The Meta Model API implementation of ModelClient (muse-spark models), over its OpenAI-compatible
- * Chat Completions endpoint. Plain fetch, no SDK: one attempt per call (the pipeline does its own single
- * retry) and an abort at timeoutMs.
- */
-
 export const META_DEFAULT_BASE_URL = 'https://api.meta.ai/v1';
 
 export type ReasoningEffort = 'minimal' | 'low' | 'medium' | 'high' | 'xhigh' | 'max';
@@ -17,11 +11,8 @@ export type MetaOptions = {
   reasoningEffort?: ReasoningEffort;
   /** Output token cap. Reasoning tokens count toward it, so it must leave room for both. */
   maxCompletionTokens?: number;
-  /** Override the API host. Tests point this at a local stub server. */
   baseUrl?: string;
 };
-
-// ---- Zod -> strict json_schema ----
 
 type JsonSchema = Record<string, unknown> & {
   type?: string | string[];
@@ -31,7 +22,6 @@ type JsonSchema = Record<string, unknown> & {
   anyOf?: JsonSchema[];
 };
 
-/** Keywords outside the documented strict subset. Zod still enforces them when it validates the reply. */
 const DROPPED = new Set([
   '$schema',
   'minimum',
@@ -77,8 +67,6 @@ export function toMetaSchema(schema: z.ZodType): JsonSchema {
   }
   return converted;
 }
-
-// ---- client ----
 
 type ContentPart = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string; detail: 'high' } };
 

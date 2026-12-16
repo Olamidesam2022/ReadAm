@@ -36,7 +36,6 @@ export function mapErrorResponse(raw: RawResponse): ApiFailure {
 
   const rateLimited = (): ApiFailure => {
     const header = parseRateLimit(raw.rateLimit);
-    // Retry-After is the answer; the RateLimit reset is the same number when only that one is sent.
     return { kind: 'rate_limited', retryAfterSec: parseRetryAfter(raw.retryAfter) ?? header.reset, limit: header.limit };
   };
 
@@ -44,10 +43,8 @@ export function mapErrorResponse(raw: RawResponse): ApiFailure {
     case 'BAD_FILE_TYPE':
       return { kind: 'file', reason: 'type' };
     case 'FILE_TOO_LARGE':
-      // The contract uses one code for both size and page count; the message tells them apart.
       return { kind: 'file', reason: /page/i.test(message) ? 'pages' : 'size' };
     case 'BAD_REQUEST':
-      // A missing or broken upload, or a form the server could not read.
       return { kind: 'file', reason: 'corrupt' };
     case 'TOO_MANY_FILES':
       return { kind: 'compare_limit', reason: 'too_many_files' };

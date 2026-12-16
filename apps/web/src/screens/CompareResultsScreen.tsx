@@ -105,7 +105,6 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
   const place = documents.map((doc) => placeOf(compareDocFields(doc))).find((value) => value !== null) ?? null;
   const risk = useMemo(() => describeCompareRisk(documents, view.comparisons, t), [documents, view.comparisons, t]);
 
-  /** Mismatches come first on the page, then each document's own flags, which may be behind another tab. */
   const onJump = (severity: Severity) => {
     const mismatch = mismatches.find((item) => item.severity === severity);
     if (mismatch) {

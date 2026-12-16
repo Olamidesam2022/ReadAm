@@ -36,7 +36,6 @@ const CHANNELS: MessageChannel[] = ['whatsapp', 'sms', 'email'];
 const TONES: MessageTone[] = ['polite', 'firm'];
 const LANGS: Lang[] = ['en', 'pcm'];
 
-/** Waits for the reader to finish clicking through options before asking again. */
 const SETTLE_MS = 250;
 const TIMEOUT_MS = 30_000;
 
@@ -45,7 +44,6 @@ interface MessagePanelProps {
   onClose: () => void;
   requestId: string;
   docType: DocType;
-  /** The flags this message can be about. */
   flags: readonly Flag[];
   lang: Lang;
   onStartOver: () => void;
@@ -83,7 +81,6 @@ function PanelBody({ requestId, docType, flags, lang, onStartOver, onClose, titl
     lang,
   }));
   const [status, setStatus] = useState<Status>('loading');
-  /** What the API wrote, to tell if the reader has changed it. */
   const [written, setWritten] = useState<Draft | null>(null);
   const [draft, setDraft] = useState<Draft>({ subject: '', body: '' });
   const [pending, setPending] = useState<Options | null>(null);
@@ -144,7 +141,6 @@ function PanelBody({ requestId, docType, flags, lang, onStartOver, onClose, titl
     };
   }, [options, attempt, requestId]);
 
-  // Losing the connection must not touch a finished draft, so only a blocked request starts again.
   useEffect(() => {
     if (online && status === 'offline') setAttempt((n) => n + 1);
   }, [online, status]);
@@ -159,7 +155,7 @@ function PanelBody({ requestId, docType, flags, lang, onStartOver, onClose, titl
       lastControl.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       setPending(next);
     } else {
-      setStatus('loading'); // In the same render, so the old draft can never be opened in the new app.
+      setStatus('loading');
       setOptions(next);
     }
   };

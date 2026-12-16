@@ -12,9 +12,7 @@ export function checklistSpeech(items: readonly ChecklistItem[]): SpeechBlock[] 
 
 interface ChecklistProps {
   items: ChecklistItem[];
-  /** Where the property is, if known. Used to open the guide for the right state. */
   location: string | null;
-  /** A heading in place of the usual one. */
   title?: string;
 }
 
@@ -66,7 +64,6 @@ export function Checklist({ items, location, title }: ChecklistProps) {
                     </span>
                   </label>
                   {guide ? (
-                    // Opens in a new tab: the result only lives in this page's memory.
                     <a
                       href={guide.href}
                       target="_blank"

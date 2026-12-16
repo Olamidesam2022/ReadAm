@@ -4,13 +4,10 @@ import { MAX_COMPARE_TOTAL_BYTES as MAX_TOTAL_BYTES } from '../lib/limits';
 import { failureToError, type FlowError, type LangAction } from './flow';
 import type { RequestAction } from './useRequestRunner';
 
-/** The compare flow: the same stages as flow.ts, with 2 to 4 slots instead of one file. */
-
 export const MIN_SLOTS = 2;
 export const MAX_SLOTS = 4;
 export { MAX_FILE_BYTES, MAX_COMPARE_TOTAL_BYTES as MAX_TOTAL_BYTES } from '../lib/limits';
 
-/** Problems with their own wording in compare mode. The rest reuse the normal file errors. */
 export type DocSlotError = 'size' | 'unreadable' | 'wrong_doc' | 'failed';
 export type SlotError = FileErrorCode | DocSlotError;
 export type CompareFormError = 'too_many_files' | 'total_size' | 'type' | 'size' | 'pages' | 'corrupt';
@@ -36,9 +33,7 @@ export interface CompareState {
   phase: 'idle' | 'uploading' | 'processing' | 'success' | 'error';
   slots: Slot[];
   nextSlotId: number;
-  /** Slot ids in the order they were sent, so `documents[].index` can be traced back to a slot. */
   submitted: number[];
-  /** Set when the reader tries to submit, so half-filled slots say what is missing. */
   showMissing: boolean;
   formError: CompareFormError | null;
   uploadProgress: number;
@@ -101,12 +96,10 @@ export function canSubmit(state: CompareState): boolean {
   return state.phase === 'idle' && state.slots.filter(isFilled).length >= MIN_SLOTS && totalBytes(state.slots) <= MAX_TOTAL_BYTES;
 }
 
-/** The files being sent, in order. */
 export function submittedSlots(state: CompareState): FilledSlot[] {
   return state.submitted.flatMap((id) => state.slots.filter(isFilled).filter((slot) => slot.id === id));
 }
 
-/** The first two slots that look like the same file, as numbers shown to the reader. */
 export function findDuplicate(slots: readonly Slot[]): [number, number] | null {
   for (let a = 0; a < slots.length; a += 1) {
     for (let b = a + 1; b < slots.length; b += 1) {
@@ -118,7 +111,6 @@ export function findDuplicate(slots: readonly Slot[]): [number, number] | null {
   return null;
 }
 
-/** How much of one file has gone up, worked out from the progress of the whole request. */
 export function slotProgress(state: CompareState, slotId: number): number {
   const slots = submittedSlots(state);
   const sent = (state.uploadProgress / 100) * totalBytes(slots);
@@ -175,7 +167,6 @@ export function compareReducer(state: CompareState, action: CompareAction): Comp
   switch (action.type) {
     case 'SLOT_TYPE': {
       const slot = state.slots.find((s) => s.id === action.slotId);
-      // Choosing another type answers "this does not look like the type you chose".
       return editSlot(state, action.slotId, { docType: action.docType, error: slot?.error === 'wrong_doc' ? null : (slot?.error ?? null) });
     }
 
@@ -189,7 +180,6 @@ export function compareReducer(state: CompareState, action: CompareAction): Comp
       return editSlot(state, action.slotId, {
         preparing: false,
         error: action.code,
-        // The camera-denied message is shown while the reader picks a file, so the old file stays.
         ...(action.code === 'camera' ? {} : { file: null }),
       });
 
@@ -211,7 +201,6 @@ export function compareReducer(state: CompareState, action: CompareAction): Comp
       if (index < 0) return state;
       const rest = state.slots.filter((slot) => slot.id !== action.slotId);
       if (rest.length < MIN_SLOTS) {
-        // There are always two slots, so removing one of them empties it.
         const fresh = emptySlot(state.nextSlotId);
         return {
           ...state,
@@ -241,7 +230,6 @@ export function compareReducer(state: CompareState, action: CompareAction): Comp
         ...state,
         phase: 'uploading',
         submitted: state.slots.filter(isFilled).map((slot) => slot.id),
-        // Extra slots that were never used are dropped, so the numbers match the results.
         slots: state.slots.filter(isFilled).map((slot) => ({ ...slot, error: null })),
         showMissing: false,
         formError: null,
@@ -281,7 +269,6 @@ export function compareReducer(state: CompareState, action: CompareAction): Comp
       if (failure.kind === 'file' || failure.kind === 'compare_limit') {
         return { ...state, ...back, formError: failure.reason, focus: { target: 'submit' } };
       }
-      // Documents report their own problems, so these two only make sense for a single document.
       const known = failure.kind === 'unreadable' || failure.kind === 'wrong_doc' ? { kind: 'server' as const } : failure;
       return { ...state, ...back, phase: 'error', error: failureToError(known, action.now) };
     }

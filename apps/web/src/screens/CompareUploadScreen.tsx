@@ -10,6 +10,7 @@ import { cn } from '../lib/cn';
 import { DOC_TYPES } from '../lib/docTypes';
 import { formatBytes } from '../lib/format';
 import { useI18n, type Strings } from '../lib/i18n';
+import { riseDelay, RISE_STEP_MS } from '../lib/motion';
 import {
   canSubmit,
   findDuplicate,
@@ -53,7 +54,6 @@ function SlotCard({ slot, number, flow, uploading, canRemove, typeRef, dropzoneR
   const { state, dispatch, onFile } = flow;
   const id = useId();
   const titleId = `${id}-title`;
-  // Say what is missing only for slots that have been started, plus the first two.
   const incomplete = state.showMissing && !isFilled(slot) && (!isEmpty(slot) || number <= MIN_SLOTS);
   const typeError = incomplete && slot.docType === null;
   const error: SlotError | null = slot.error ?? (incomplete && slot.file === null && !slot.preparing ? 'missing' : null);
@@ -186,15 +186,20 @@ export function CompareUploadScreen({ flow, online, modeSwitch, onCancel }: Comp
 
   return (
     <div className="mx-auto w-full max-w-upload px-4 pb-10 pt-6 sm:pt-10">
-      <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+      <h1 ref={headingRef} tabIndex={-1} className="rise-in text-xl font-semibold sm:text-2xl" style={riseDelay(RISE_STEP_MS)}>
         {c.headline}
       </h1>
-      <p className="mt-2 text-base text-muted">{c.intro}</p>
-      <div className="mt-6">{modeSwitch}</div>
+      <p className="rise-in mt-2 text-base text-muted" style={riseDelay(2 * RISE_STEP_MS)}>
+        {c.intro}
+      </p>
+      <div className="rise-in mt-6" style={riseDelay(3 * RISE_STEP_MS)}>
+        {modeSwitch}
+      </div>
 
       <form
         noValidate
-        className="mt-8"
+        className="rise-in mt-8"
+        style={riseDelay(4 * RISE_STEP_MS)}
         onSubmit={(event) => {
           event.preventDefault();
           if (online && !uploading) dispatch({ type: 'SUBMIT' });

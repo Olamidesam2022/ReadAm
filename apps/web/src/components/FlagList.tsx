@@ -10,7 +10,6 @@ import { FlagCard } from './FlagCard';
 import { FlagCardSkeleton } from './Skeleton';
 
 export interface FlagListHandle {
-  /** Opens the card if it is folded, then moves focus and the page to it. */
   jumpTo: (flagId: string) => void;
 }
 
@@ -20,7 +19,6 @@ interface FlagListProps {
   onDraft?: (flag: Flag) => void;
 }
 
-/** High flags open, the rest folded to their titles, with "Show all" to open them together. */
 export const FlagList = forwardRef<FlagListHandle, FlagListProps>(function FlagList({ flags, switching, onDraft }, ref) {
   const { t } = useI18n();
   const listId = useId();

@@ -1,14 +1,8 @@
 import type { SaleFields } from '../schemas/sale.js';
 import { MISSING, containsPhrase, containsStem, fieldText, isPresent, isSigned, quoted, type Rule } from './engine.js';
 
-/** Receipt of sale and deed of assignment rules (PRD section 9). Order here is the order flags are returned. */
-
 type Amount = { currency: string | null; value: number };
 
-/**
- * Parses "NGN 1,500,000", "N1.5m", "₦ 2,000,000.00", "500k". Returns null when the text has no
- * single clear figure, so a comparison never fires on a guess.
- */
 export function parseAmount(text: string | null | undefined): Amount | null {
   if (!text) return null;
   const currency = /₦|\bngn\b|\bnaira\b|\bn(?=\s?\d)/i.test(text)
@@ -24,7 +18,7 @@ export function parseAmount(text: string | null | undefined): Amount | null {
       const factor = m === 'million' || m === 'm' ? 1_000_000 : m === 'thousand' || m === 'k' ? 1_000 : 1;
       return base * factor;
     })
-    .filter((n) => Number.isFinite(n) && n >= 100); // ignore stray small numbers like "1 plot"
+    .filter((n) => Number.isFinite(n) && n >= 100);
   const distinct = [...new Set(figures)];
   if (distinct.length !== 1 || distinct[0] === undefined) return null;
   return { currency, value: distinct[0] };
@@ -88,7 +82,6 @@ export const saleRules: Array<Rule<SaleFields>> = [
     test: (f, cfg) => {
       if (!isPresent(f.price, cfg)) return MISSING;
       if (!isPresent(f.amountPaid, cfg)) return null;
-      // Paying less than the total is S-PAYMENT-PARTIAL; paying more than the total is a mismatch.
       const amounts = comparableAmounts(f);
       return amounts && amounts.paid > amounts.price ? quoted(f.amountPaid) : null;
     },
@@ -113,7 +106,6 @@ export const saleRules: Array<Rule<SaleFields>> = [
     test: (f, cfg) => (!isPresent(f.titleReference, cfg) ? MISSING : null),
   },
   {
-    // A title is cited but no survey plan. (No title at all is S-TITLE-NOT-REFERENCED, which already names the survey plan.)
     id: 'S-SURVEY-PLAN-MISSING',
     severity: 'medium',
     docType: 'sale',
@@ -126,14 +118,13 @@ export const saleRules: Array<Rule<SaleFields>> = [
     },
   },
   {
-    // One sum for land and other charges, or charges listed without amounts.
     id: 'S-PAYMENT-NOT-ITEMISED',
     severity: 'medium',
     docType: 'sale',
     test: (f, cfg) => {
       const charges = isPresent(f.otherCharges, cfg) ? fieldText(f.otherCharges) : null;
       if (charges && !/\d/.test(charges)) return quoted(f.otherCharges);
-      if (charges && hasDigit(charges)) return null; // the charges have their own amounts
+      if (charges && hasDigit(charges)) return null;
       for (const field of [f.price, f.amountPaid]) {
         if (isPresent(field, cfg) && containsPhrase(fieldText(field), cfg.lumpSumPhrases)) return quoted(field);
       }

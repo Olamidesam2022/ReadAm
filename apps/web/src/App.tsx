@@ -70,7 +70,6 @@ export function App() {
   useAnalysisRunner(state, dispatch, uiLang);
   const compare = useCompareFlow(uiLang);
 
-  // Release each thumbnail once its file or page is no longer on the page.
   const previews = useRef(new Set<string>());
   useEffect(() => {
     const inUse = new Set([state.file, ...state.pages].flatMap((item) => item?.previewUrl ?? []));
@@ -94,7 +93,6 @@ export function App() {
   const pagesRef = useRef(state.pages);
   pagesRef.current = state.pages;
 
-  /** Several photos become one PDF, because the API reads one file per request. */
   const handleFiles = useCallback(async (files: File[], append: boolean) => {
     const id = ++intakeRef.current;
     const kept = append ? pagesRef.current : [];
@@ -194,7 +192,6 @@ export function App() {
     toast.show('info', t.compare.cancelledToast);
   };
 
-  // Each mode has its own screen, so the switch is drawn again. Keep focus on it for keyboard users.
   const shownMode = useRef(mode);
   useEffect(() => {
     if (shownMode.current === mode) return;
@@ -206,7 +203,6 @@ export function App() {
     state.phase !== 'idle' || state.file !== null || comparePhase !== 'idle' || compare.state.slots.some((slot) => slot.file !== null);
   const inFlight = (phase: string) => phase === 'uploading' || phase === 'processing';
   useAppUpdate({ t, onLanding: route.name === 'landing', busy: inFlight(state.phase) || inFlight(comparePhase), hasWork });
-  // An installed app has no back button, so only link home when no work would be lost.
   const showHomeLink = route.name === 'notFound' || route.name === 'guide' || (appRoute && !hasWork && isStandalone());
 
   const closeHelp = useCallback(() => {
@@ -351,8 +347,6 @@ export function App() {
 
   const current = result ?? compareResult;
 
-  // Which screen the app shows. When it changes (upload, then processing, then results), the new screen fades in
-  // gently instead of snapping into place. The upload screen keeps one key through its own steps.
   const appPhase = mode === 'compare' ? comparePhase : state.phase;
   const screenKind =
     appPhase === 'processing' ? 'processing' : appPhase === 'success' ? 'results' : appPhase === 'error' ? 'error' : 'upload';

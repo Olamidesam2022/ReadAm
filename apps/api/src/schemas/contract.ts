@@ -7,11 +7,6 @@ import type { TenancyFields } from './tenancy.js';
 import { CompareDocType, type TextField } from './fields.js';
 import { KeyDateType } from './keyDates.js';
 
-/**
- * The API contract (PRD main section 7). The frontend validates against these shapes,
- * so any change here is a joint decision with the frontend developer.
- */
-
 const Confidence = z.number().min(0).max(1);
 export const FieldValue = z.object({ value: z.string().nullable(), confidence: Confidence });
 
@@ -30,7 +25,6 @@ export const TenancyResponseFields = z.object({
   documentDate: FieldValue,
   witnessName: FieldValue,
   signatures: z.object({ landlord: z.boolean(), tenant: z.boolean(), witness: z.boolean() }),
-  // Added after the PRD contract (additive): rent paid upfront, kept apart from the tenancy duration, and more clauses.
   advancePayment: FieldValue,
   landlordNoticePeriod: FieldValue,
   tenantNoticePeriod: FieldValue,
@@ -61,7 +55,6 @@ export const SaleResponseFields = z.object({
   documentDate: FieldValue,
   witnessName: FieldValue,
   signatures: z.object({ seller: z.boolean(), buyer: z.boolean(), witness: z.boolean() }),
-  // Added after the PRD contract (additive).
   surveyPlanReference: FieldValue,
   otherCharges: FieldValue,
 });
@@ -108,20 +101,15 @@ const ReadQualityOk = z.enum(['good', 'poor']);
 
 export const KeyDate = z.object({
   id: z.string().min(1),
-  /** In the response language. */
   label: z.string().min(1),
   type: KeyDateType,
-  /** "YYYY-MM-DD", or null when the date could not be worked out. */
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable(),
-  /** The words on the paper, shown when date is null. */
   rawText: z.string(),
   confidence: Confidence,
 });
 
-/** A translated key-date label, as /api/explain returns it. */
 export const KeyDateLabel = z.object({ id: z.string().min(1), label: z.string().min(1) });
 
-/** Key order follows the section 7 example: requestId, docType, lang, readQuality, fields, summary, flags, checklist, disclaimer. */
 const analyzeShape = <D extends 'tenancy' | 'sale', F extends z.ZodType>(docType: D, fields: F) =>
   z.object({
     requestId: z.string().min(1),
@@ -132,7 +120,6 @@ const analyzeShape = <D extends 'tenancy' | 'sale', F extends z.ZodType>(docType
     summary: z.string(),
     flags: z.array(ResponseFlag),
     checklist: z.array(ChecklistItem),
-    /** Absent: the frontend hides the Key dates card. Empty: "no dates found". */
     keyDates: z.array(KeyDate).optional(),
     disclaimer: z.string(),
   });
@@ -148,11 +135,8 @@ export const ExplainResponse = z.object({
   summary: z.string(),
   flags: z.array(ResponseFlag),
   checklist: z.array(ChecklistItem),
-  /** Present when the analyze result had keyDates. */
   keyDates: z.array(KeyDateLabel).optional(),
 });
-
-// ---- /api/compare ----
 
 export const ComparisonStatus = z.enum(['mismatch', 'match', 'unverifiable']);
 
@@ -170,14 +154,11 @@ export const Comparison = z.object({
 
 const compareDocument = <D extends z.infer<typeof CompareDocType>, F extends z.ZodType>(docType: D, fields: F) =>
   z.object({
-    /** Position of the file in the request, from 0. */
     index: z.number().int().min(0),
     docType: z.literal(docType),
     readQuality: ReadQualityOk,
     error: z.object({ code: z.string(), message: z.string() }).nullable(),
-    /** null when error is set. */
     fields: fields.nullable(),
-    /** Ids carry the document's position ("d0:S-SIG-SELLER"), so they are unique in the whole response. */
     flags: z.array(ResponseFlag),
   });
 
@@ -200,7 +181,6 @@ export const CompareResponse = z.object({
 
 const TextOnlyFlag = z.object({ id: z.string().min(1), title: z.string().min(1), explanation: z.string() });
 
-/** /api/explain for a requestId from /api/compare: only the wording, in the new language. */
 export const CompareExplainResponse = z.object({
   requestId: z.string().min(1),
   lang: Lang,
@@ -208,11 +188,8 @@ export const CompareExplainResponse = z.object({
   checklist: z.array(ChecklistItem),
   comparisons: z.array(TextOnlyFlag),
   documents: z.array(z.object({ index: z.number().int().min(0), flags: z.array(TextOnlyFlag) })),
-  /** Every document's flags in one list (the same entries as documents[].flags), for clients that read a flat list. */
   flags: z.array(TextOnlyFlag),
 });
-
-// ---- /api/message ----
 
 export const MessageRecipient = z.enum(['landlord', 'seller', 'agent', 'other']);
 export const MessageChannel = z.enum(['whatsapp', 'sms', 'email']);
@@ -228,7 +205,6 @@ export const MessageRequest = z.object({
 });
 
 export const MessageResponse = z.object({
-  /** Only for email; null for whatsapp and sms. */
   subject: z.string().min(1).nullable(),
   body: z.string().min(1),
 });
@@ -238,7 +214,6 @@ export const ErrorResponse = z.object({
     code: z.string(),
     message: z.string(),
     retryable: z.boolean(),
-    /** Optional detail, for example the multer code for upload errors (LIMIT_FILE_SIZE, LIMIT_FIELD_VALUE). */
     reason: z.string().optional(),
   }),
   requestId: z.string().optional(),
@@ -263,11 +238,8 @@ export type MessageResponse = z.infer<typeof MessageResponse>;
 
 export const DISCLAIMER = 'This is information to help you ask better questions, not legal advice.';
 
-// ---- Mapping from extraction output to contract fields ----
-
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-/** A value below minConfidence is reported as null ("Not found in document"), the same way the rules treat it. */
 function toFieldValue(field: TextField, cfg: RulesConfig): z.infer<typeof FieldValue> {
   const value = field.value?.trim() ? field.value.trim() : null;
   const usable = value !== null && field.confidence >= cfg.minConfidence;

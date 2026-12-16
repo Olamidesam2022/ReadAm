@@ -9,7 +9,6 @@ function speechSupported(): boolean {
   return 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 }
 
-/** A piece of text on the page. `id` must match the <SpeakableText> that shows it. */
 export interface SpeechBlock {
   id: string;
   text: string;
@@ -28,7 +27,6 @@ interface Sentence {
 interface SpeechApi {
   supported: boolean;
   status: SpeechStatus;
-  /** Which button started the reading. */
   sourceId: string | null;
   current: Sentence | null;
   rate: SpeechRate;
@@ -61,7 +59,6 @@ export function useSpeech(): SpeechApi {
 
 const FINISHED_MS = 2500;
 
-/** Reading stops and resets whenever `resetKey` changes, e.g. when the text is translated. */
 export function SpeechProvider({ resetKey, children }: { resetKey: string; children: ReactNode }) {
   const { t } = useI18n();
   const toast = useToast();
@@ -78,7 +75,6 @@ export function SpeechProvider({ resetKey, children }: { resetKey: string; child
   const voiceRef = useRef<SpeechSynthesisVoice | null>(null);
   const engineRef = useRef<Engine | null>(null);
   const cancelRef = useRef<() => void>(noop);
-  /** Goes up on every play, pause or stop, so a slow voice list cannot restart old speech. */
   const session = useRef(0);
   const finishTimer = useRef(0);
   const errorText = useRef(t.speech.error);
@@ -190,8 +186,8 @@ export function SpeechProvider({ resetKey, children }: { resetKey: string; child
 
   useEffect(() => {
     if (!supported) return undefined;
-    window.speechSynthesis.getVoices(); // starts loading the voice list
-    loadEngine().catch(() => undefined); // ready before the first tap
+    window.speechSynthesis.getVoices();
+    loadEngine().catch(() => undefined);
     window.addEventListener('pagehide', stop);
     return () => window.removeEventListener('pagehide', stop);
   }, [supported, stop, loadEngine]);

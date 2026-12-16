@@ -5,11 +5,6 @@ import { warmUp } from './lazy.js';
 import { apiKeyFor, createModelClient, keyVarFor } from './llm/factory.js';
 import { createLogger } from './logger.js';
 
-/**
- * Entry point. Nothing slow runs before listen(): image, PDF and HEIC libraries and the model SDK
- * load lazily, and are warmed up in the background once the port is open.
- */
-
 dotenv.config({ quiet: true });
 
 const env = loadEnv();
@@ -35,7 +30,6 @@ const server = app.listen(env.PORT, HOST, () => {
     { host: HOST, port: env.PORT, startupMs: Date.now() - startedAt, provider: env.MODEL_PROVIDER, model: env.MODEL_ID, origins: env.frontendOrigins },
     'readam-api listening',
   );
-  // Load the heavy modules now, off the startup path, so the first upload does not pay for them.
   const warmStart = Date.now();
   void warmUp().then((failed) => {
     if (failed.length) logger.error({ failed }, 'some modules failed to load; uploads that need them will fail');

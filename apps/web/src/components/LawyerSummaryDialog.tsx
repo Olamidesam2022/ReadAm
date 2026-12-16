@@ -32,7 +32,6 @@ export function LawyerSummaryDialog({ open, onClose, view }: LawyerSummaryDialog
   const firstRef = useRef<HTMLTextAreaElement>(null);
   return (
     <Dialog open={open} onClose={onClose} labelledBy={titleId} describedBy={introId} initialFocusRef={firstRef}>
-      {/* Mounted only while open, so the notes and the name are thrown away on close. */}
       <DialogBody view={view} onClose={onClose} titleId={titleId} introId={introId} firstRef={firstRef} />
     </Dialog>
   );
@@ -76,7 +75,7 @@ function DialogBody({ view, onClose, titleId, introId, firstRef }: DialogBodyPro
     setBusy('download');
     try {
       const blob = await makePdf();
-      if (!mounted.current) return; // closed while it was being made
+      if (!mounted.current) return;
       downloadBlob(blob, summaryFileName());
       onClose();
       toast.show('success', t.pdf.success);

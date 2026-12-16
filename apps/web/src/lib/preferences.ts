@@ -15,7 +15,6 @@ function write(key: string, value: string): void {
   try {
     window.localStorage.setItem(key, value);
   } catch {
-    // Storage can be disabled (private mode); preferences are optional.
   }
 }
 

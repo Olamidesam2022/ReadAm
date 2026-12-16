@@ -22,7 +22,6 @@ const SEVERITIES: readonly Severity[] = ['high', 'medium', 'low'];
 const ANNOUNCE_AFTER_MS = 400;
 const ANNOUNCED_FOR_MS = 8000;
 
-/** What "Listen to everything" reads first. */
 export function riskSpeech({ title, reason, next }: RiskView): SpeechBlock[] {
   return [
     { id: 'risk-title', text: title },
@@ -31,7 +30,6 @@ export function riskSpeech({ title, reason, next }: RiskView): SpeechBlock[] {
   ];
 }
 
-/** Announces the level once: added just after mount so screen readers read it, then removed. */
 function AnnounceOnce({ text }: { text: string }) {
   const [first] = useState(text);
   const [said, setSaid] = useState('');
@@ -54,7 +52,6 @@ interface RiskBannerProps {
   risk: RiskView;
   compare?: boolean;
   switching: boolean;
-  /** Goes to the first card with this severity. */
   onJump: (severity: Severity) => void;
 }
 
@@ -97,7 +94,6 @@ export function RiskBanner({ risk, compare = false, switching, onJump }: RiskBan
         </div>
       </div>
 
-      {/* "relative" is here, not on the popover, so its panel lines up with the banner on every screen size. */}
       <div className="relative mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
         <ul aria-label={t.risk.countsLabel} className="flex flex-wrap gap-2">
           {SEVERITIES.map((severity) => {

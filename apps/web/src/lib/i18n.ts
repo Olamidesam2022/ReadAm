@@ -99,7 +99,6 @@ const en = {
   } as Record<DocType, { firstParty: string; secondParty: string; witness: string }>,
   signatureState: { yes: 'signed', no: 'not signed', unknown: 'unclear' },
   goodDocNote: 'No major red flags found. Still read every clause and verify at the land registry.',
-  // The positive state at the top of the results. Never say "safe to sign" or anything that sounds like legal approval.
   noMajorProblems: {
     title: 'No major problems found',
     body: 'From what we could read, this document looks fair.',

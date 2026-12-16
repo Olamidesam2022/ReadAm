@@ -7,7 +7,7 @@ export const DUE_SOON_DAYS = 30;
 /** A calendar day with no time or time zone, so dates never shift by a day. */
 export interface CalendarDay {
   year: number;
-  month: number; // 1 to 12
+  month: number;
   day: number;
 }
 
@@ -29,7 +29,6 @@ export function addDays(d: CalendarDay, days: number): CalendarDay {
   return { year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 }
 
-/** Returns null for anything that is not a real calendar date, such as 2027-02-31. */
 export function parseDay(value: string | null): CalendarDay | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value ?? '');
   if (!match) return null;
@@ -47,12 +46,10 @@ export function toIso(d: CalendarDay): string {
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** "14 Mar 2027". Month names are the same in English and Pidgin. */
 export function formatDay(d: CalendarDay): string {
   return `${d.day} ${MONTHS[d.month - 1]} ${d.year}`;
 }
 
-// A document date in the past is normal, not something the reader has missed.
 const NEVER_OVERDUE: ReadonlySet<KeyDateType> = new Set<KeyDateType>(['document_date', 'other']);
 
 function statusFor(type: KeyDateType, daysAway: number): KeyDateStatus {
@@ -60,7 +57,6 @@ function statusFor(type: KeyDateType, daysAway: number): KeyDateStatus {
   return daysAway <= DUE_SOON_DAYS ? 'dueSoon' : 'upcoming';
 }
 
-/** Oldest first; dates we could not work out go last, in the order they came. */
 export function viewKeyDates(items: readonly KeyDate[], today: CalendarDay = localToday()): KeyDateView[] {
   return items
     .map((item): KeyDateView => {

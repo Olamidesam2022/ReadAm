@@ -4,14 +4,12 @@ import type { Strings } from './i18n';
 import { describeRisk } from './risk';
 import { sortFlags } from './results';
 
-/** "Landlord: Signed · Tenant: Signed · Witness: No signature found". */
 export function signaturesText(typed: TypedFields, t: Strings): string {
   return signatureRows(typed, t)
     .map((row) => `${row.label}: ${signatureText(row, t)}`)
     .join(' · ');
 }
 
-/** The details that were found, as label and value, with "Please double-check" where the reading was unsure. */
 export function detailLines(typed: TypedFields, t: Strings): Array<{ label: string; value: string }> {
   const { rows } = readFieldRows(typed, t);
   return [

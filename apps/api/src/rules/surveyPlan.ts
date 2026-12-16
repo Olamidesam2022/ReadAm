@@ -1,7 +1,6 @@
 import type { SurveyPlanFields } from '../schemas/surveyPlan.js';
 import { MISSING, isPresent, isSigned, type Rule } from './engine.js';
 
-/** Survey plan rules (compare only). Order here is the order flags are returned. */
 export const surveyPlanRules: Array<Rule<SurveyPlanFields>> = [
   {
     id: 'V-OWNER-MISSING',

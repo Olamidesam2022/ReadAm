@@ -19,21 +19,12 @@ import type { CompareDocType } from '../schemas/fields.js';
 import { BANNED, ENDS_WITH_QUESTION, sameIds } from './explain.js';
 import { isPermanent, loadPrompt, MIN_RETRY_BUDGET_MS, type StepDeps } from './extract.js';
 
-/**
- * The explain step for /api/compare: one model call that sees the documents' fields, every fired
- * flag, the comparison verdicts and the checklist, and writes the wording only. Statuses, severities,
- * values and quotes always come from the rule and comparison engines. After two failures the static
- * English copy is used, so this step never fails the request.
- */
-
 export type CompareDocState = {
   index: number;
   docType: CompareDocType;
   readQuality: 'good' | 'poor';
-  /** Set when the document could not be read; fields is then null and flags empty. */
   error: ErrorCode | null;
   fields: TenancyResponseFields | SaleResponseFields | SurveyPlanResponseFields | AuthorityLetterResponseFields | null;
-  /** Ids carry the document prefix ("d0:S-SIG-SELLER"). */
   flags: FiredFlag[];
 };
 
@@ -95,7 +86,6 @@ export function postValidateCompare(output: CompareExplainOutput, input: Compare
   return null;
 }
 
-/** Field values only (no confidences), so the model sees what the reader sees. */
 function plainFields(fields: CompareDocState['fields']): Record<string, unknown> | null {
   if (!fields) return null;
   return Object.fromEntries(
@@ -170,8 +160,6 @@ function assemble(output: CompareExplainOutput, input: CompareExplainInput): Omi
     checklist: input.checklist.map((c) => ({ id: c.id, text: textById.get(c.id)?.trim() ?? c.text })),
   };
 }
-
-// ---- static English fallback ----
 
 export function fallbackCompareSummary(input: CompareExplainInput): string {
   const n = input.documents.length;

@@ -39,6 +39,6 @@ describe('startup (task: listen within seconds)', () => {
       .field('lang', 'en');
     expect(res.status).toBe(502);
     expect(res.body.error.code).toBe('MODEL_FAILURE');
-    expect(model.counters.extract).toBe(1); // permanent: no retry
+    expect(model.counters.extract).toBe(1);
   });
 });

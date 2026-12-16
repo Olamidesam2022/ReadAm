@@ -2,11 +2,6 @@ import { AppError } from '../errors.js';
 import { loadHeicConvert, loadPdf, loadSharp } from '../lazy.js';
 import type { ValidatedFile } from './validate.js';
 
-/**
- * Step 2, normalise (backend tab section 4): HEIC and PDF pages become JPEG, EXIF rotation is applied,
- * and the long edge is capped at 2000 px at JPEG quality 85. Page order is kept. Nothing touches disk.
- */
-
 export const MAX_EDGE_PX = 2000;
 export const JPEG_QUALITY = 85;
 const PDF_RENDER_SCALE = 2; // about 144 dpi, readable for the model and under the 2000 px cap for A4
@@ -62,7 +57,6 @@ export async function normalise(file: ValidatedFile, options: { blurThreshold: n
     return [jpeg];
   } catch (err) {
     if (err instanceof AppError) throw err;
-    // The magic bytes looked right but the content could not be decoded: a corrupt file.
     throw new AppError('BAD_FILE_TYPE', { cause: err });
   }
 }

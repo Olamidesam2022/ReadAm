@@ -37,7 +37,6 @@ function stamp(now: Date): string {
 
 const compact = (day: CalendarDay) => toIso(day).replace(/-/g, '');
 
-/** An iCalendar file with one all-day event per date. */
 export function buildIcs(events: readonly CalendarEvent[], now: Date = new Date()): string {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ReadAm//Key dates//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   for (const event of events) {

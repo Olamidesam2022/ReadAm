@@ -1,7 +1,3 @@
-/**
- * In-memory result cache: a Map with a TTL, capped in size, evicting the oldest entry first.
- * Holds extracted fields and fired flags only, never images (backend tab section 8).
- */
 export class ResultCache<T> {
   private readonly entries = new Map<string, { value: T; expiresAt: number }>();
 
@@ -47,7 +43,6 @@ export class ResultCache<T> {
     return removed;
   }
 
-  /** Purges expired entries on an interval, so data is discarded even if nobody asks for it. */
   startSweeper(intervalMs = 30_000): () => void {
     const timer = setInterval(() => this.purgeExpired(), intervalMs);
     timer.unref();

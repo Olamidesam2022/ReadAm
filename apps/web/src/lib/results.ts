@@ -2,7 +2,6 @@ import type { AnalyzeResponse, ExplainResponse, Flag, Severity } from '../api/sc
 
 const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 
-/** High, then medium, then low. Flags of the same severity keep the API's order. */
 export function sortFlags<T extends Pick<Flag, 'severity'>>(flags: readonly T[]): T[] {
   return flags
     .map((flag, index) => ({ flag, index }))
@@ -19,7 +18,6 @@ export function flagTranslations(explanation: ExplainResponse): FlagTranslations
 export function translateFlag(flag: Flag, byId: FlagTranslations): Flag {
   const translated = byId.get(flag.id);
   if (!translated) return flag;
-  // Use only translated text, so one card never mixes two languages.
   const merged: Flag = {
     id: flag.id,
     severity: flag.severity,

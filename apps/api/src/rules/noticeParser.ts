@@ -1,8 +1,3 @@
-/**
- * Turns written notice periods into days: "one (1) month", "3 months' notice", "7-day", "a fortnight".
- * Returns the shortest period found, or null when nothing parses. Months count as 30 days.
- */
-
 const WORD_NUMBERS: Record<string, number> = {
   a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9,
   ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, twenty: 20,
@@ -22,10 +17,6 @@ export function parseNoticeDays(text: string | null | undefined): number | null 
   return parsePeriodDays(text, 'shortest');
 }
 
-/**
- * Every period in the text, in days. 'longest' is for rent paid in advance and tenancy terms
- * ("two (2) years rent in advance" -> 730), 'shortest' for notice periods.
- */
 export function parsePeriodDays(text: string | null | undefined, pick: 'shortest' | 'longest'): number | null {
   if (!text) return null;
   const lower = text.toLowerCase();

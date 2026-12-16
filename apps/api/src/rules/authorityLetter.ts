@@ -1,7 +1,6 @@
 import type { AuthorityLetterFields } from '../schemas/authorityLetter.js';
 import { MISSING, containsStem, fieldText, isPresent, isSigned, quoted, type Rule } from './engine.js';
 
-/** Power of attorney and family authority letter rules (compare only). Order here is the order flags are returned. */
 export const authorityLetterRules: Array<Rule<AuthorityLetterFields>> = [
   {
     id: 'A-GRANTOR-MISSING',

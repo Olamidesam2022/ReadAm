@@ -16,7 +16,6 @@ export const loadPdf = async () => (await (pdfModule ??= import('pdf-to-img'))).
 export const loadHeicConvert = async () => (await (heicModule ??= import('heic-convert') as Promise<{ default: typeof convertHeic }>)).default;
 export const loadFileTypeFromBuffer = async () => (await (fileTypeModule ??= import('file-type'))).fileTypeFromBuffer;
 
-/** Loads every heavy module once. Resolves to the names that failed to load (empty when all loaded). */
 export async function warmUp(): Promise<string[]> {
   const loaders = { sharp: loadSharp, 'pdf-to-img': loadPdf, 'heic-convert': loadHeicConvert, 'file-type': loadFileTypeFromBuffer };
   const results = await Promise.allSettled(Object.values(loaders).map((load) => load()));

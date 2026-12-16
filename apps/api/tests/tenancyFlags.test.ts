@@ -20,7 +20,6 @@ import {
 
 const ids = (f: TenancyFields) => evaluate('tenancy', f).map((x) => x.id);
 
-/** An agreement with most of the serious problems in the task list, as the model would extract it. */
 function badAgreement(): TenancyFields {
   return {
     ...cleanTenancyFields(),
@@ -71,7 +70,7 @@ describe('new tenancy flags', () => {
   });
 
   it('works out advance rent from an amount when no period is written', () => {
-    const f = { ...cleanTenancyFields(), advancePayment: t('N1,200,000 in advance') }; // rent is N450,000 per annum
+    const f = { ...cleanTenancyFields(), advancePayment: t('N1,200,000 in advance') };
     expect(ids(f)).toContain('T-ADVANCE-EXCESSIVE');
     expect(ids({ ...f, advancePayment: t('N450,000 in advance') })).not.toContain('T-ADVANCE-EXCESSIVE');
   });

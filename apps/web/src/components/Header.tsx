@@ -9,7 +9,6 @@ interface HeaderProps {
   pendingLang: Lang | null;
   onShowHelp?: () => void;
   homeHref?: string;
-  /** Link to the document checker, shown on the landing page. */
   ctaHref?: string;
 }
 
@@ -17,14 +16,13 @@ export function Header({ onLangChange, pendingLang, onShowHelp, homeHref, ctaHre
   const { t } = useI18n();
   const wordmark = (
     <>
-      {/* Hidden from screen readers: the "ReadAm" text beside it already names it. */}
       <LogoMark size={32} />
       <span className="text-lg font-semibold tracking-tight text-ink">ReadAm</span>
     </>
   );
 
   return (
-    <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)]">
+    <header className="border-b border-line bg-surface pt-[env(safe-area-inset-top)] [view-transition-name:site-header]">
       <div className="mx-auto flex max-w-results flex-wrap items-center justify-between gap-2 px-4 py-2">
         {homeHref ? (
           <a href={homeHref} className="inline-flex min-h-touch items-center gap-2 rounded focus-ring" aria-label={t.wordmarkLabel}>

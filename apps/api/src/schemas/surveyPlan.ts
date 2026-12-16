@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
 
-/** Survey plan extraction schema. Survey plans are only compared, never analysed alone. */
 export const SurveyPlanFieldsSchema = z.object({
   ownerName: text('Name of the person, family or company the land was surveyed for, as written'),
   location: text('Location of the land: street, village, town, local government area, as written'),

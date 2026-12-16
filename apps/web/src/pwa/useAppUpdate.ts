@@ -7,15 +7,11 @@ const WORK_LOCK = 'readam-work';
 
 interface AppUpdateOptions {
   t: Strings;
-  /** On the landing page there is nothing to lose, so an update may apply itself once the reader is idle. */
   onLanding: boolean;
-  /** A request is in flight: say nothing until it is done. */
   busy: boolean;
-  /** There is a file or a result on the page, which a reload would clear. */
   hasWork: boolean;
 }
 
-/** Offers a new version of the app. It never reloads the page while something is being read. */
 export function useAppUpdate({ t, onLanding, busy, hasWork }: AppUpdateOptions): void {
   const toast = useToast();
   const [apply, setApply] = useState<(() => void) | null>(null);
@@ -56,7 +52,6 @@ export function useAppUpdate({ t, onLanding, busy, hasWork }: AppUpdateOptions):
     });
   }, [offer, message, refresh, toast, t]);
 
-  // Tells other tabs of ReadAm that this one has something to lose. Nothing is stored.
   useEffect(() => {
     if (!hasWork || !navigator.locks) return undefined;
     let release: () => void = () => undefined;

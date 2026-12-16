@@ -1,16 +1,9 @@
-/*
- * Landing page motion. Everything here is decorative: the content is readable
- * with every animation off. Under prefers-reduced-motion each effect shows its
- * finished state (see the block at the end).
- */
-
 .lp-display {
   font-family: 'Fraunces', Georgia, serif;
   font-optical-sizing: auto;
   letter-spacing: -0.02em;
 }
 
-/* ---------- Scroll reveal ---------- */
 [data-reveal] {
   opacity: 0;
   transform: translateY(24px);
@@ -24,7 +17,6 @@
   transform: none;
 }
 
-/* ---------- Hero entrance ---------- */
 @keyframes lp-rise {
   from {
     opacity: 0;
@@ -40,7 +32,6 @@
   animation-delay: var(--lp-delay, 0ms);
 }
 
-/* Hand-drawn underline under "sign am." */
 @keyframes lp-draw {
   to {
     stroke-dashoffset: 0;
@@ -52,7 +43,6 @@
   animation: lp-draw 900ms cubic-bezier(0.6, 0, 0.2, 1) 900ms forwards;
 }
 
-/* Arrow nudge on CTA hover */
 .lp-cta:hover .lp-cta-arrow {
   transform: translateX(4px);
 }
@@ -60,7 +50,6 @@
   transition: transform 200ms ease;
 }
 
-/* ---------- Floating paper ---------- */
 @keyframes lp-float {
   0%,
   100% {
@@ -74,7 +63,7 @@
   animation: lp-float 7s ease-in-out infinite;
 }
 
-/* Marker highlight (a flat colour; the "gradient" is only used to size it) */
+/* A flat colour: the gradient only sizes the highlight. */
 .lp-mark {
   background-repeat: no-repeat;
   background-position: 0 85%;
@@ -102,7 +91,6 @@
   transition-delay: 500ms;
 }
 
-/* Notes that pop in next to a clause */
 .lp-note {
   opacity: 0;
   transform: translateY(6px) scale(0.9);
@@ -115,7 +103,6 @@
   transform: none;
 }
 
-/* Scanner line */
 .lp-scan {
   transition:
     top var(--lp-scan-ms, 1200ms) linear,
@@ -131,7 +118,6 @@
   background-color: rgb(31 92 63 / 0.07);
 }
 
-/* Stamp */
 .lp-stamp {
   opacity: 0;
   transform: rotate(-14deg) scale(1.8);
@@ -144,12 +130,10 @@
   transform: rotate(-14deg) scale(1);
 }
 
-/* Paper fades out between loops */
 .lp-paper-content {
   transition: opacity 500ms ease;
 }
 
-/* ---------- Marquee ---------- */
 @keyframes lp-marquee {
   to {
     transform: translateX(-50%);
@@ -162,7 +146,6 @@
   animation-play-state: paused;
 }
 
-/* ---------- How it works connector ---------- */
 .lp-connector {
   transform: scaleX(0);
   transform-origin: left;
@@ -172,7 +155,6 @@
   transform: scaleX(1);
 }
 
-/* ---------- Language flip ---------- */
 @keyframes lp-swap {
   from {
     opacity: 0;
@@ -190,7 +172,6 @@
   transition: transform 350ms cubic-bezier(0.3, 1.3, 0.5, 1);
 }
 
-/* ---------- Privacy: paper drops into the slot and is gone ---------- */
 @keyframes lp-shred {
   0%,
   18% {
@@ -219,7 +200,6 @@
   animation: lp-shred 4.2s cubic-bezier(0.5, 0, 0.3, 1) infinite;
 }
 
-/* ---------- Rotating badge ---------- */
 @keyframes lp-spin {
   to {
     transform: rotate(360deg);
@@ -229,12 +209,10 @@
   animation: lp-spin 24s linear infinite;
 }
 
-/* ---------- FAQ ---------- */
 .lp-faq[open] .lp-faq-body {
   animation: lp-swap 350ms ease both;
 }
 
-/* ---------- Reduced motion: show the finished state ---------- */
 @media (prefers-reduced-motion: reduce) {
   [data-reveal] {
     opacity: 1;

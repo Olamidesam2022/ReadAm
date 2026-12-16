@@ -21,7 +21,6 @@ export function testEnv(overrides: Record<string, string> = {}) {
   });
 }
 
-/** A logger whose output lines are kept in memory, so tests can search them. */
 export function captureLogger() {
   const lines: string[] = [];
   const logger = createLogger('info', { write: (line: string) => void lines.push(line) });
@@ -31,27 +30,21 @@ export function captureLogger() {
 type Step = unknown | Error | ((req: GenerateJsonRequest) => unknown);
 
 export type FakeModelOptions = {
-  /** Extraction replies, one per call; the last one repeats. */
   extract?: Step[];
-  /** Explain replies, one per call; the last one repeats. Default: a valid reply built from the payload. */
   explain?: Step[];
-  /** Compare explain replies. Default: a valid reply built from the payload. */
   compareExplain?: Step[];
-  /** Message replies. Default: a valid reply built from the payload. */
   message?: Step[];
   delayMs?: number;
 };
 
 type ModelCallKind = 'extract' | 'explain' | 'compareExplain' | 'message';
 
-/** The JSON a pipeline step put between <tag> and </tag> in its first text part. */
 export function payloadOf<T>(req: GenerateJsonRequest, tag: string): T {
   const first = req.parts[0];
   const text = first && 'text' in first ? first.text : '';
   return JSON.parse(text.slice(text.indexOf(`<${tag}>`) + tag.length + 2, text.indexOf(`</${tag}>`))) as T;
 }
 
-/** The document type an extraction call is for, read from the prompt sent with the images. */
 export function extractionDocType(req: GenerateJsonRequest): CompareDocType {
   const first = req.parts[0];
   const text = first && 'text' in first ? first.text : '';
@@ -61,7 +54,6 @@ export function extractionDocType(req: GenerateJsonRequest): CompareDocType {
   return 'tenancy';
 }
 
-/** An extraction step that answers by document type: compare extracts in parallel, so call order is not fixed. */
 export const extractByType =
   (replies: Partial<Record<CompareDocType, unknown | Error>>) =>
   (req: GenerateJsonRequest): unknown => {
@@ -123,7 +115,6 @@ function callKind(req: GenerateJsonRequest): ModelCallKind {
   return 'extract';
 }
 
-/** Builds a valid explain reply from the payload the pipeline sends, like a well-behaved model would. */
 export function validExplainReply(req: GenerateJsonRequest): unknown {
   const payload = payloadOf<{
     language: string;
@@ -172,8 +163,6 @@ export function buildTestApp(options: { env?: Record<string, string>; model?: Fa
   return { app: createApp(ctx), env, model, cache, logLines: lines };
 }
 
-// ---- files ----
-
 export function makeJpeg(width = 800, height = 600): Promise<Buffer> {
   return sharp({ create: { width, height, channels: 3, background: '#ffffff' } })
     .composite([
@@ -193,7 +182,6 @@ export function makePng(): Promise<Buffer> {
     .toBuffer();
 }
 
-/** A small but valid PDF with the given number of pages. */
 export function makePdf(pageCount: number): Buffer {
   const objects: string[] = [];
   objects[1] = '<< /Type /Catalog /Pages 2 0 R >>';

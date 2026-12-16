@@ -27,7 +27,6 @@ import { STRINGS, useI18n } from '../lib/i18n';
 const STEP_ICONS: LucideIcon[] = [ListChecks, Camera, FileCheck2];
 const GET_ICONS: LucideIcon[] = [FileText, ScanSearch, ListChecks];
 
-/** Real-world phrases ReadAm flags. Kept in English: this is how the papers are written. */
 const FLAGGED_PHRASES = [
   'at the Landlord’s sole discretion',
   'subject to the condition of the premises',
@@ -55,7 +54,6 @@ function useReducedMotion(): boolean {
   return reduced;
 }
 
-/** Adds data-shown to every [data-reveal] element inside root once it scrolls into view. */
 function useScrollReveal(root: RefObject<HTMLElement>) {
   useEffect(() => {
     const container = root.current;
@@ -98,10 +96,6 @@ function CtaLink({ href, children, inverse = false }: { href: string; children: 
   );
 }
 
-// Hero: a tenancy agreement being read and marked up, on a loop.
-
-// Phase n: the scanner travels to stop n + 1; marks for stop n appear when it arrives.
-// 5 = done (stamp), 6 = fade out and reset.
 const PHASE_MS = [1300, 1200, 900, 900, 1000, 2800, 700];
 const LAST_PHASE = PHASE_MS.length - 1;
 const DONE_PHASE = 5;
@@ -140,7 +134,6 @@ function MarkedUpPaper() {
   const stops = useRef<Array<HTMLElement | null>>([]);
   const [scanTop, setScanTop] = useState(0);
 
-  // Only animate while the paper is on screen.
   useEffect(() => {
     const el = wrapRef.current;
     if (!el || !('IntersectionObserver' in window)) return;
@@ -159,7 +152,6 @@ function MarkedUpPaper() {
     return () => window.clearTimeout(id);
   }, [phase, reduced, visible]);
 
-  // Move the scanner to the bottom of the element for this phase.
   useLayoutEffect(() => {
     const el = phase === LAST_PHASE ? stops.current[0] : stops.current[Math.min(phase + 1, 4)];
     if (el) setScanTop(el.offsetTop + el.offsetHeight);
@@ -399,7 +391,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
 
   return (
     <div ref={rootRef} className="overflow-x-clip">
-      {/* Hero */}
       <section aria-labelledby="hero-title" className="relative px-4 pb-12 pt-8 sm:pb-16 sm:pt-12">
         <svg aria-hidden="true" className="pointer-events-none absolute inset-0 size-full text-line">
           <defs>
@@ -460,7 +451,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
 
       <Marquee />
 
-      {/* The paper says / what it means */}
       <section aria-labelledby="fine-title" className="px-4 py-12 sm:py-16">
         <div className="mx-auto max-w-results">
           <div data-reveal className="max-w-2xl">
@@ -499,7 +489,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
         </div>
       </section>
 
-      {/* How it works */}
       <section id="how" aria-labelledby="how-title" className="scroll-mt-6 border-t border-line bg-surface px-4 py-12 sm:py-16">
         <div className="mx-auto max-w-results">
           <div data-reveal>
@@ -529,7 +518,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
         </div>
       </section>
 
-      {/* What you get */}
       <section aria-labelledby="get-title" className="border-t border-line px-4 py-12 sm:py-16">
         <div className="mx-auto grid max-w-results gap-8 lg:grid-cols-[1fr_2fr]">
           <h2 id="get-title" data-reveal className="lp-display text-[1.625rem] font-semibold leading-tight sm:text-[2.125rem]">
@@ -554,7 +542,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
         </div>
       </section>
 
-      {/* Language + privacy */}
       <section className="border-t border-line bg-surface px-4 py-12 sm:py-16">
         <div className="mx-auto grid max-w-results gap-6 md:grid-cols-2">
           <div data-reveal className="rounded-card border border-line p-5 sm:p-6" aria-labelledby="lang-title">
@@ -584,7 +571,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
         </div>
       </section>
 
-      {/* FAQ */}
       <section id="faq" aria-labelledby="faq-title" className="border-t border-line px-4 py-12 sm:py-16">
         <div className="mx-auto grid max-w-results gap-8 lg:grid-cols-[1fr_2fr]">
           <h2 id="faq-title" data-reveal className="lp-display text-[1.625rem] font-semibold leading-tight sm:text-[2.125rem]">
@@ -608,7 +594,6 @@ export function LandingScreen({ checkHref }: { checkHref: string }) {
         </div>
       </section>
 
-      {/* Final call to action */}
       <section aria-labelledby="final-title" className="bg-primary px-4 py-16 text-white sm:py-24">
         <div data-reveal className="mx-auto flex max-w-results flex-col items-start gap-8 md:flex-row md:items-center md:justify-between">
           <div>

@@ -55,19 +55,13 @@ interface DropzoneProps {
   onFile: (file: File) => void;
   onRemove: () => void;
   onCameraDenied: () => void;
-  /** Left out when the screen has its own cancel button. */
   onCancelUpload?: () => void;
-  /** Must be different for each dropzone on the page. */
   idPrefix?: string;
   headingLevel?: 'h2' | 'h3';
-  /** Id of a heading to read before this one, such as "Document 2". */
   groupLabelId?: string;
   formats?: string;
-  /** Replaces the standard message for `error`. */
   errorText?: string;
-  /** Explain a slow upload under the progress bar. Off where the screen explains it once for every file. */
   showWaitNotice?: boolean;
-  /** Page photos sent as one PDF. When set, `onFiles` is used instead of `onFile`. */
   pages?: PreparedFile[];
   onFiles?: (files: File[], append: boolean) => void;
   onRemovePage?: (id: string) => void;
@@ -106,7 +100,6 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
   const uploadButtonRef = useRef<HTMLButtonElement>(null);
   const removeButtonRef = useRef<HTMLButtonElement>(null);
   const [dragDepth, setDragDepth] = useState(0);
-  /** Set just before a picker opens to add a page, so its answer is added rather than replacing. */
   const appendRef = useRef(false);
   const multiPage = onFiles !== undefined;
   const canAddPage = multiPage && pages.length > 0 && pages.length < MAX_PAGES && pages.every(canBePage);
@@ -303,7 +296,6 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
       <Heading id={headingId} className="mb-3 text-base font-semibold">
         {t.fileLegend}
       </Heading>
-      {/* Not focusable on purpose: keyboard users use the buttons inside (no nested interactive elements). */}
       <div
         onDragEnter={onDragEnter}
         onDragLeave={onDragLeave}
@@ -358,7 +350,7 @@ export const Dropzone = forwardRef<DropzoneHandle, DropzoneProps>(function Dropz
         onChange={(event) => {
           take(event.target.files, appendRef.current);
           appendRef.current = false;
-          event.target.value = ''; // allow picking the same file again
+          event.target.value = '';
         }}
       />
       <input

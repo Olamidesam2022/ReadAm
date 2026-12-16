@@ -14,7 +14,6 @@ interface TabsProps {
   onActiveChange: (index: number) => void;
 }
 
-/** Arrow keys, Home and End move between tabs, as screen reader users expect. */
 export function Tabs({ label, tabs, active, onActiveChange }: TabsProps) {
   const baseId = useId();
   const refs = useRef<Array<HTMLButtonElement | null>>([]);

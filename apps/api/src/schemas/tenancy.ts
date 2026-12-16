@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { ReadQuality, signature, text } from './fields.js';
 import { ExtractedKeyDates } from './keyDates.js';
 
-/** Clause fields the model may judge as clearly unfair when no rule covers them (rules/tenancy.ts). */
 export const TENANCY_CLAUSE_FIELDS = [
   'rentReviewClause',
   'depositClause',
@@ -21,7 +20,6 @@ export const TENANCY_CLAUSE_FIELDS = [
 export const TenancyClauseField = z.enum(TENANCY_CLAUSE_FIELDS);
 export type TenancyClauseField = z.infer<typeof TenancyClauseField>;
 
-/** Tenancy agreement extraction schema (backend tab section 5). */
 export const TenancyFieldsSchema = z.object({
   landlord: text('Full name of the landlord or lessor'),
   tenant: text('Full name of the tenant or lessee'),

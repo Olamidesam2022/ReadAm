@@ -4,12 +4,6 @@ import { AppError, MESSAGES } from '../errors.js';
 import { loadFileTypeFromBuffer, loadPdf } from '../lazy.js';
 import { DocType, LangSchema } from '../schemas/fields.js';
 
-/**
- * Step 1, validate (backend tab section 3). Stops at the first failure, in this order:
- * file present and non-empty, real type by magic bytes, size, PDF page count, docType and lang.
- * (The rate limit runs earlier, as middleware.)
- */
-
 export const MAX_FILE_MB = 10;
 export const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 export const MAX_PDF_PAGES = 4;
@@ -35,7 +29,6 @@ export async function countPdfPages(buffer: Buffer): Promise<number> {
     doc = await loadPdfDocument(new Uint8Array(buffer), { docInitParams: { verbosity: 0 } });
     return doc.length;
   } catch (cause) {
-    // Corrupt, encrypted or not really a PDF.
     throw new AppError('BAD_FILE_TYPE', { cause });
   } finally {
     await doc?.destroy().catch(() => undefined);

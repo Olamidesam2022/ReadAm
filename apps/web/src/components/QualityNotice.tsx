@@ -8,7 +8,6 @@ interface QualityNoticeProps {
   onRetake: (files: File[]) => void;
 }
 
-/** Shown with the results when the API says the photo was hard to read (readQuality is not "good"). */
 export function QualityNotice({ onRetake }: QualityNoticeProps) {
   const { t } = useI18n();
   const titleId = useId();

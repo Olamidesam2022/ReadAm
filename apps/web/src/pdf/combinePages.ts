@@ -27,7 +27,6 @@ export async function combinePages(images: readonly Blob[], maxBytes: number): P
     if (!page) return { ok: false, reason: 'decode' };
     pages.push(page);
   }
-  // Rough check before building: the PDF is the JPEGs plus a few KB.
   if (pages.reduce((sum, page) => sum + page.bytes.length, 0) > maxBytes) return { ok: false, reason: 'size' };
 
   const { jsPDF } = await import('jspdf');
@@ -40,7 +39,6 @@ export async function combinePages(images: readonly Blob[], maxBytes: number): P
     pdf.addImage(page.bytes, 'JPEG', 0, 0, size[0], size[1], undefined, 'NONE');
   }
   if (!pdf) return { ok: false, reason: 'decode' };
-  // No names or dates in the file's properties.
   pdf.setProperties({ title: 'Document', creator: 'ReadAm' });
   const blob = pdf.output('blob');
   return blob.size > maxBytes ? { ok: false, reason: 'size' } : { ok: true, blob };

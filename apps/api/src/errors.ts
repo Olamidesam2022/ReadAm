@@ -1,8 +1,3 @@
-/**
- * Error codes, HTTP statuses and user-safe messages: PRD main section 7 and backend tab section 7.
- * Every error response has the shape { error: { code, message, retryable }, requestId? }.
- */
-
 export type Lang = 'en' | 'pcm';
 export type Localized = Record<Lang, string>;
 
@@ -41,7 +36,6 @@ export const ERRORS = {
       pcm: 'This one no resemble the kind document wey you choose.',
     },
   },
-  /** /api/compare only: more than 4 files. */
   TOO_MANY_FILES: {
     status: 413,
     retryable: false,
@@ -50,7 +44,6 @@ export const ERRORS = {
       pcm: 'You fit compare only 4 documents at once.',
     },
   },
-  /** /api/compare only: the files add up to more than 25 MB. */
   TOTAL_SIZE_EXCEEDED: {
     status: 413,
     retryable: false,
@@ -91,7 +84,6 @@ export const ERRORS = {
       pcm: 'Something spoil for our side. Abeg try again.',
     },
   },
-  /** Not in the PRD table: malformed body or docType/lang outside their enums (backend tab section 3, step 6). */
   BAD_REQUEST: {
     status: 400,
     retryable: false,
@@ -112,7 +104,6 @@ export const ERRORS = {
 
 export type ErrorCode = keyof typeof ERRORS;
 
-/** Message variants used for specific failures within one code. */
 export const MESSAGES = {
   tooManyPages: {
     en: 'This PDF has too many pages. Upload a document of 4 pages or fewer.',
@@ -141,7 +132,6 @@ export class AppError extends Error {
   readonly status: number;
   readonly retryable: boolean;
   readonly localizedMessage: Localized;
-  /** Optional machine-readable detail, such as the multer code (LIMIT_FILE_SIZE). Sent as error.reason. */
   readonly reason: string | undefined;
 
   constructor(code: ErrorCode, options: { message?: Localized; cause?: unknown; reason?: string } = {}) {
