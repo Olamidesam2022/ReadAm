@@ -36,6 +36,16 @@ function levelFromFlags(flags: readonly RiskFlag[]): Exclude<RiskLevel, 'unreada
   return 'clear';
 }
 
+/**
+ * Whether one result gets the positive "No major problems found" state. It goes only by the severities
+ * of the flags the API sent, never by flag ids. A document we could not fully read never gets it.
+ */
+export function hasNoMajorProblems(flags: readonly RiskFlag[], level: RiskLevel): boolean {
+  if (level === 'unreadable') return false;
+  const { high, medium } = countSeverities(flags);
+  return high === 0 && medium <= RISK_RULES.noMajorProblems.maxMediumFlags;
+}
+
 /** The level for one document. */
 export function getRiskLevel(flags: readonly RiskFlag[], typed: TypedFields, readQuality: ReadQuality): RiskLevel {
   return isUnreadable(typed, readQuality) ? 'unreadable' : levelFromFlags(flags);

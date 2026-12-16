@@ -31,4 +31,9 @@ export const RISK_RULES = {
     /** Comparing documents: this many mismatches of any severity, or more. */
     mismatches: 1,
   },
+
+  /** The positive "No major problems found" state on one result: no high flags, and at most this many medium flags. */
+  noMajorProblems: {
+    maxMediumFlags: 2,
+  },
 };

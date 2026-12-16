@@ -99,6 +99,13 @@ const en = {
   } as Record<DocType, { firstParty: string; secondParty: string; witness: string }>,
   signatureState: { yes: 'signed', no: 'not signed', unknown: 'unclear' },
   goodDocNote: 'No major red flags found. Still read every clause and verify at the land registry.',
+  // The positive state at the top of the results. Never say "safe to sign" or anything that sounds like legal approval.
+  noMajorProblems: {
+    title: 'No major problems found',
+    body: 'From what we could read, this document looks fair.',
+    checklistTitle: 'Before you sign or pay',
+    remaining: (n: number) => (n === 1 ? '1 smaller point to check below' : `${n} smaller points to check below`),
+  },
   flagsTitle: 'Things to check',
   flagsCount: (n: number) => (n === 1 ? '1 item' : `${n} items`),
   noFlags: 'We did not find anything to flag in this document.',
@@ -387,6 +394,12 @@ const pcm: Strings = {
   },
   signatureState: { yes: 'don sign', no: 'never sign', unknown: 'no clear' },
   goodDocNote: 'We no see any big red flag. But still read every clause and verify for di land registry.',
+  noMajorProblems: {
+    title: 'We no see any big wahala',
+    body: 'From wetin we fit read, dis document be like say e fair.',
+    checklistTitle: 'Before you sign or pay',
+    remaining: (n: number) => (n === 1 ? '1 small tin still dey below to check' : `${n} small tins still dey below to check`),
+  },
   flagsTitle: 'Tins to check',
   flagsCount: (n: number) => (n === 1 ? '1 tin' : `${n} tins`),
   noFlags: 'We no see anytin to flag for dis document.',
