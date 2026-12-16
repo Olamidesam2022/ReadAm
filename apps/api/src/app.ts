@@ -119,10 +119,10 @@ export function createApp(ctx: AppContext): express.Express {
     const errName = err instanceof Error ? err.name : typeof err;
     const cause = err instanceof Error && err.cause instanceof Error ? err.cause.name : undefined;
     const level = appError.status >= 500 ? 'error' : 'info';
-    logger[level]({ requestId, code: appError.code, status: appError.status, errName, cause, path: req.path }, 'request failed');
+    logger[level]({ requestId, code: appError.code, reason: appError.reason, status: appError.status, errName, cause, path: req.path }, 'request failed');
 
     if (res.headersSent) return;
-    res.status(appError.status).json(errorBody(appError.code, lang, requestId, appError.localizedMessage));
+    res.status(appError.status).json(errorBody(appError.code, lang, requestId, appError.localizedMessage, appError.reason));
   };
   app.use(errorHandler);
 

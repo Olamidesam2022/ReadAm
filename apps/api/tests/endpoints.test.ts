@@ -118,7 +118,7 @@ describe('POST /api/analyze: keyDates', () => {
     expect('keyDates' in explained.body).toBe(false);
   });
 
-  it('falls back to the English labels if the model drops a key date', async () => {
+  it('falls back to the static labels if the model drops a key date (Pidgin when Pidgin was asked for)', async () => {
     const { app } = buildTestApp({
       model: {
         extract: [withKeyDates(dates)],
@@ -136,8 +136,8 @@ describe('POST /api/analyze: keyDates', () => {
       },
     });
     const body = AnalyzeResponse.parse((await analyze(app, { lang: 'pcm' })).body);
-    expect(body.lang).toBe('en');
-    expect(body.keyDates?.map((k) => k.label)).toEqual(['Tenancy ends', 'Next rent due']);
+    expect(body.lang).toBe('pcm');
+    expect(body.keyDates?.map((k) => k.label)).toEqual(['Tenancy go end', 'Rent go due']);
   });
 });
 

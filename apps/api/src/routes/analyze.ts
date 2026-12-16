@@ -1,14 +1,15 @@
 import { Router, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import multer from 'multer';
-import { AppError, errorBody, langOrDefault, MESSAGES } from '../errors.js';
+import { AppError, errorBody, langOrDefault } from '../errors.js';
+import { uploadError } from '../uploadErrors.js';
 import type { AppContext } from '../app.js';
 import { explain, type ExplainInput } from '../pipeline/explain.js';
 import { extract } from '../pipeline/extract.js';
 import { toKeyDates } from '../pipeline/keyDates.js';
 import { normalise } from '../pipeline/normalise.js';
 import { Deadline, StepTimer, TimeoutError, withTimeout } from '../pipeline/timeout.js';
-import { validateAnalyzeFields, validateFile } from '../pipeline/validate.js';
+import { MAX_FILE_BYTES, validateAnalyzeFields, validateFile } from '../pipeline/validate.js';
 import { buildChecklist } from '../rules/checklists.js';
 import { evaluate } from '../rules/engine.js';
 import {
@@ -20,10 +21,13 @@ import {
 
 /**
  * POST /api/analyze: multipart { file, docType, lang } -> the full result (PRD main section 7).
- * The upload is accepted up to 12 MB (the body limit) so the magic-byte check can run before
- * the 10 MB size check, in the order the backend tab requires.
+ * The real limit is MAX_FILE_MB (10 MB) and 4 PDF pages, checked in validate.ts. The upload is
+ * accepted up to 12 MB so the magic-byte check can run before the size check, in the order the
+ * backend tab requires. 10 MB fits a phone photo (a 12 MP JPEG is about 2 to 6 MB, a HEIC about
+ * half that, and the web app shrinks photos to about 2 MB first) and a 4-page scanned PDF.
+ * Form limits: one file, 2 short text fields (docType, lang) with room to spare.
  */
-const UPLOAD_HARD_LIMIT = 12 * 1024 * 1024;
+export const UPLOAD_HARD_LIMIT = MAX_FILE_BYTES + 2 * 1024 * 1024;
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -34,11 +38,7 @@ const uploadOnce: RequestHandler = (req, res, next) => {
   upload(req, res, (err: unknown) => {
     if (!err) return next();
     res.locals.lang = langOrDefault((req.body as Record<string, unknown> | undefined)?.lang);
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_SIZE') return next(new AppError('FILE_TOO_LARGE', { message: MESSAGES.fileOver10Mb }));
-      if (err.code === 'LIMIT_UNEXPECTED_FILE' || err.code === 'LIMIT_FILE_COUNT') return next(new AppError('BAD_FILE_TYPE'));
-    }
-    return next(new AppError('BAD_REQUEST', { cause: err }));
+    return next(uploadError(err, 'analyze'));
   });
 };
 

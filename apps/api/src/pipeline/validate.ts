@@ -1,7 +1,7 @@
-import { fileTypeFromBuffer } from 'file-type';
-import { pdf } from 'pdf-to-img';
+import type { pdf } from 'pdf-to-img';
 import { z } from 'zod';
 import { AppError, MESSAGES } from '../errors.js';
+import { loadFileTypeFromBuffer, loadPdf } from '../lazy.js';
 import { DocType, LangSchema } from '../schemas/fields.js';
 
 /**
@@ -10,7 +10,8 @@ import { DocType, LangSchema } from '../schemas/fields.js';
  * (The rate limit runs earlier, as middleware.)
  */
 
-export const MAX_FILE_BYTES = 10 * 1024 * 1024;
+export const MAX_FILE_MB = 10;
+export const MAX_FILE_BYTES = MAX_FILE_MB * 1024 * 1024;
 export const MAX_PDF_PAGES = 4;
 
 export type FileKind = 'jpeg' | 'png' | 'heic' | 'pdf';
@@ -30,7 +31,8 @@ export async function countPdfPages(buffer: Buffer): Promise<number> {
   let doc: Awaited<ReturnType<typeof pdf>> | undefined;
   try {
     // pdfjs takes ownership of the array it gets, so give it a copy.
-    doc = await pdf(new Uint8Array(buffer), { docInitParams: { verbosity: 0 } });
+    const loadPdfDocument = await loadPdf();
+    doc = await loadPdfDocument(new Uint8Array(buffer), { docInitParams: { verbosity: 0 } });
     return doc.length;
   } catch (cause) {
     // Corrupt, encrypted or not really a PDF.
@@ -45,6 +47,7 @@ export async function validateFile(file: { buffer: Buffer; size: number } | unde
     throw new AppError('BAD_FILE_TYPE');
   }
 
+  const fileTypeFromBuffer = await loadFileTypeFromBuffer();
   const detected = await fileTypeFromBuffer(file.buffer);
   const kind = detected ? MIME_TO_KIND[detected.mime] : undefined;
   if (!kind) throw new AppError('BAD_FILE_TYPE');

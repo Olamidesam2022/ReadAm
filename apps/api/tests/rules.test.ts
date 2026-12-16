@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { buildChecklist, REGISTRY_LINE } from '../src/rules/checklists.js';
+import { BANNED } from '../src/pipeline/explain.js';
+import { buildChecklist, REGISTRY_LINE, translateChecklist } from '../src/rules/checklists.js';
 import { rulesConfig } from '../src/rules/config.js';
-import { containsPhrase, evaluate, listRules } from '../src/rules/engine.js';
-import { flagCopy } from '../src/rules/flagCopy.js';
+import { containsPhrase, evaluate, listFallbackFlagIds, listRules } from '../src/rules/engine.js';
+import { flagCopy, flagCopyPcm } from '../src/rules/flagCopy.js';
 import { parseAmount } from '../src/rules/sale.js';
 import type { AuthorityLetterFields } from '../src/schemas/authorityLetter.js';
 import type { SaleFields } from '../src/schemas/sale.js';
@@ -48,6 +49,7 @@ describe('PRD demo samples (main tab section 12)', () => {
   it('partial: missing and low-confidence fields fire', () => {
     expect(tenancyIds(partialTenancyFields())).toEqual([
       'T-DURATION-MISSING',
+      'T-START-DATE-MISSING',
       'T-NOTICE-MISSING',
       'T-REPAIRS-UNCLEAR',
       'T-DATE-MISSING',
@@ -65,7 +67,73 @@ const tenancyCases: Array<Case<TenancyFields>> = [
     fire: (f) => ({ ...f, property: t('the house near the market') }),
     noFire: (f) => ({ ...f, property: t('Block B, Ekorinim Estate') }),
   },
-  { id: 'T-DURATION-MISSING', fire: (f) => ({ ...f, startDate: none() }), noFire: (f) => f },
+  { id: 'T-DURATION-MISSING', fire: (f) => ({ ...f, duration: none() }), noFire: (f) => ({ ...f, startDate: none() }) },
+  { id: 'T-START-DATE-MISSING', fire: (f) => ({ ...f, startDate: none() }), noFire: (f) => ({ ...f, duration: none() }) },
+  {
+    id: 'T-ADVANCE-EXCESSIVE',
+    fire: (f) => ({ ...f, advancePayment: t('two (2) years rent in advance') }),
+    noFire: (f) => ({ ...f, advancePayment: t('one (1) year rent in advance') }),
+  },
+  {
+    id: 'T-CONTRADICTION',
+    fire: (f) => ({ ...f, duration: t('one (1) year'), advancePayment: t('two (2) years rent payable in advance') }),
+    noFire: (f) => ({ ...f, duration: t('two (2) years'), advancePayment: t('two (2) years rent payable in advance') }),
+  },
+  {
+    id: 'T-AUTO-RENEW',
+    fire: (f) => ({ ...f, renewalClause: t('This tenancy shall automatically renew at the prevailing rent fixed by the landlord.') }),
+    noFire: (f) => ({ ...f, renewalClause: t('This tenancy shall be renewed automatically at a rent agreed by both parties.') }),
+  },
+  {
+    id: 'T-NOTICE-UNEQUAL',
+    fire: (f) => ({ ...f, landlordNoticePeriod: t("one (1) month's notice"), tenantNoticePeriod: t("six (6) months' notice") }),
+    noFire: (f) => ({ ...f, landlordNoticePeriod: t("three (3) months' notice"), tenantNoticePeriod: t("three (3) months' notice") }),
+  },
+  {
+    id: 'T-DEPOSIT-NONREFUNDABLE',
+    fire: (f) => ({ ...f, depositClause: t('The caution deposit of N50,000 is non-refundable.') }),
+    noFire: (f) => f,
+  },
+  {
+    id: 'T-FEES-EXCESSIVE',
+    fire: (f) => ({ ...f, feesClause: t('Agency fee: 20% of the annual rent. Legal fee: 10%.') }),
+    noFire: (f) => ({ ...f, feesClause: t('Agency fee 10% and legal fee 10% of the annual rent.') }),
+  },
+  {
+    id: 'T-NO-RECEIPT',
+    fire: (f) => ({ ...f, paymentClause: t('All payments shall be made in cash to the caretaker.') }),
+    noFire: (f) => ({ ...f, paymentClause: t('Rent shall be paid by bank transfer and a receipt issued for each payment.') }),
+  },
+  {
+    id: 'T-REPAIRS-STRUCTURAL',
+    fire: (f) => ({ ...f, repairsClause: t('The Tenant shall be responsible for all repairs, including structural repairs to the building.') }),
+    noFire: (f) => f, // "The Landlord shall bear the cost of structural repairs; the Tenant shall bear minor repairs."
+  },
+  {
+    id: 'T-ENTRY-NO-NOTICE',
+    fire: (f) => ({ ...f, entryClause: t('The landlord or his agent may enter the premises at any time.') }),
+    noFire: (f) => ({ ...f, entryClause: t('The landlord may enter at any time after giving 24 hours notice.') }),
+  },
+  {
+    id: 'T-TERMINATION-FORFEIT',
+    fire: (f) => ({ ...f, terminationClause: t('The landlord may terminate this tenancy at any time and the rent paid shall be forfeited.') }),
+    noFire: (f) => ({ ...f, terminationClause: t('If the landlord ends the tenancy early, rent for the unused period shall be refunded.') }),
+  },
+  {
+    id: 'T-RIGHTS-WAIVED',
+    fire: (f) => ({ ...f, disputeClause: t('The tenant shall not take any legal action or go to court against the landlord.') }),
+    noFire: (f) => ({ ...f, disputeClause: t('Any dispute shall first go to mediation before either party goes to court.') }),
+  },
+  {
+    id: 'T-RESTRICTIONS-UNUSUAL',
+    fire: (f) => ({ ...f, restrictionsClause: t('No visitors are allowed after 9pm and the tenant shall not cook in the room.') }),
+    noFire: (f) => ({ ...f, restrictionsClause: t('The premises shall not be used for business purposes.') }),
+  },
+  {
+    id: 'T-PRIOR-BILLS',
+    fire: (f) => ({ ...f, utilitiesClause: t('The tenant shall settle any outstanding electricity bills of the previous tenant.') }),
+    noFire: (f) => ({ ...f, utilitiesClause: t('The tenant shall pay for electricity and water used during the tenancy.') }),
+  },
   {
     id: 'T-RENT-MISSING',
     fire: (f) => ({ ...f, rentFrequency: none(), rentAmount: t('N450,000') }),
@@ -132,6 +200,16 @@ const saleCases: Array<Case<SaleFields>> = [
   },
   { id: 'S-TITLE-NOT-REFERENCED', fire: (f) => ({ ...f, titleReference: none() }), noFire: (f) => f },
   {
+    id: 'S-SURVEY-PLAN-MISSING',
+    fire: (f) => ({ ...f, titleReference: t('Certificate of Occupancy No. CR/123/2020'), surveyPlanReference: none() }),
+    noFire: (f) => ({ ...f, titleReference: t('Certificate of Occupancy No. CR/123/2020'), surveyPlanReference: t('CR/4471/2025') }),
+  },
+  {
+    id: 'S-PAYMENT-NOT-ITEMISED',
+    fire: (f) => ({ ...f, otherCharges: t('survey and documentation fees') }),
+    noFire: (f) => ({ ...f, otherCharges: t('survey fee N150,000; documentation fee N50,000') }),
+  },
+  {
     id: 'S-CONSENT-NOT-MENTIONED',
     fire: (f) => ({ ...f, governorConsentMentioned: false }),
     noFire: (f) => ({ ...f, governorConsentMentioned: false, docKind: { value: 'receipt', confidence: 0.9 } }),
@@ -178,7 +256,7 @@ describe('every rule fires and stays silent', () => {
   it('covers every rule in the PRD tables and the compare-only types', () => {
     const covered = [...tenancyCases, ...saleCases, ...surveyCases, ...letterCases].map((c) => c.id).sort();
     expect(covered).toEqual(listRules().map((r) => r.id).sort());
-    expect(listRules()).toHaveLength(37);
+    expect(listRules()).toHaveLength(53);
   });
 
   it('clean survey plans and authority letters fire nothing', () => {
@@ -310,21 +388,34 @@ describe('parseAmount', () => {
 });
 
 describe('flag copy and checklists', () => {
-  it('has fallback copy for every rule, without "illegal" or "invalid"', () => {
-    for (const { id } of listRules()) {
-      const copy = flagCopy[id];
-      expect(copy, id).toBeDefined();
-      expect(copy?.question.endsWith('?'), id).toBe(true);
-      expect(JSON.stringify(copy)).not.toMatch(/\b(illegal|invalid|unlawful)\b/i);
+  it('has fallback copy for every rule and fallback flag, without banned wording, in English and (tenancy, sale) Pidgin', () => {
+    const all = [...listRules(), ...listFallbackFlagIds().map((id) => ({ id, docType: 'tenancy' as const }))];
+    for (const { id, docType } of all) {
+      const copies = docType === 'tenancy' || docType === 'sale' ? [flagCopy[id], flagCopyPcm[id]] : [flagCopy[id]];
+      for (const copy of copies) {
+        expect(copy, id).toBeDefined();
+        expect(copy?.question.endsWith('?'), id).toBe(true);
+        expect(copy?.title.split(/\s+/).length, id).toBeLessThan(10);
+        expect(JSON.stringify(copy)).not.toMatch(BANNED);
+      }
     }
   });
 
-  it('numbers items C-1.. and ends with the state land registry line', () => {
+  it('numbers items C-1.. and ends with the land registry line only for land documents', () => {
     for (const docType of ['tenancy', 'sale'] as const) {
       const list = buildChecklist(docType, []);
       expect(list.map((c) => c.id)).toEqual(list.map((_, i) => `C-${i + 1}`));
-      expect(list.at(-1)?.text).toBe(REGISTRY_LINE);
-      expect(REGISTRY_LINE.endsWith('confirm with your state land registry.')).toBe(true);
+    }
+    expect(buildChecklist('sale', []).at(-1)?.text).toBe(REGISTRY_LINE);
+    expect(REGISTRY_LINE.endsWith('confirm with your state land registry.')).toBe(true);
+    expect(buildChecklist('tenancy', []).some((c) => /land registry/i.test(c.text))).toBe(false);
+  });
+
+  it('has static Pidgin copy for every checklist item', () => {
+    const tenancyIds = listRules().filter((r) => r.docType === 'tenancy').map((r) => r.id);
+    const saleIds = listRules().filter((r) => r.docType === 'sale').map((r) => r.id);
+    for (const list of [buildChecklist('tenancy', tenancyIds), buildChecklist('sale', saleIds)]) {
+      for (const item of list) expect(translateChecklist(item.text, 'pcm'), item.text).not.toBe(item.text);
     }
   });
 

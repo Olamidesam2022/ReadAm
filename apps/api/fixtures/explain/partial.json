@@ -1,13 +1,21 @@
 {
   "requestId": "mock-partial",
   "lang": "en",
-  "summary": "This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 4 points to check before you sign.",
+  "summary": "This looks like a tenancy agreement between Mr Etim Bassey and Ini Okon for Room 4, 9 Atimbo Road, Calabar, at N180,000 per annum. Parts of the photo were hard to read, so some details were not found. There are 5 points to check before you sign.",
   "flags": [
     {
       "id": "T-DURATION-MISSING",
       "severity": "high",
-      "title": "Start date or length of tenancy is missing",
-      "explanation": "The agreement does not clearly say when the tenancy starts or how long it lasts, so it is unclear when rent is next due or when it ends. Ask: \"Can we write the start date and the length of the tenancy into the agreement?\"",
+      "title": "Length of the tenancy is missing",
+      "explanation": "The agreement does not clearly say how long the tenancy lasts, so it is unclear when it ends and when rent is next due. Ask: \"How long is this tenancy, and can we write the length into the agreement?\"",
+      "quote": null,
+      "missing": true
+    },
+    {
+      "id": "T-START-DATE-MISSING",
+      "severity": "medium",
+      "title": "Start date is missing",
+      "explanation": "The agreement does not say when the tenancy starts. Without a start date it is hard to work out when rent is due and when the tenancy ends. Ask: \"What date does the tenancy start, and can we write it into the agreement?\"",
       "quote": null,
       "missing": true
     },
@@ -56,10 +64,6 @@
     {
       "id": "C-5",
       "text": "Photograph the signed agreement and keep one original copy."
-    },
-    {
-      "id": "C-6",
-      "text": "Requirements differ between states, so confirm with your state land registry."
     }
   ]
 }

@@ -241,23 +241,59 @@ The backend is a stateless API with a four-step pipeline: validate, extract, eva
 
 The rule engine is the trust layer. Each rule reads extracted fields and either fires or stays silent. Rules are kept in one config file so the team can add or tune them without touching model prompts. The lists below are the MVP set; the backend owner should have both document sets reviewed by a lawyer or law student before the demo if time allows.
 
+The tables follow the order in which flags are returned. **Added** marks rules added after the MVP set; **Changed** marks MVP rules whose condition changed. Every threshold and phrase list is in `src/rules/config.ts`.
+
 **Tenancy agreement**
 
 | Flag ID | Fires when | Severity |
 | --- | --- | --- |
 | T-PARTIES-MISSING | Landlord or tenant name is absent | High |
-| T-PROPERTY-VAGUE | Property description has no street address or unit | Medium |
-| T-DURATION-MISSING | No start date or term | High |
+| T-PROPERTY-VAGUE | Property description has no street address or unit. A room count such as "2-bedroom" does not count as an address. (Changed) | Medium |
+| T-DURATION-MISSING | The length of the tenancy (term) is absent. A missing start date is now T-START-DATE-MISSING, so the title always matches the issue. (Changed) | High |
+| T-START-DATE-MISSING | No start date for the tenancy (Added) | Medium |
 | T-RENT-MISSING | Rent amount or payment frequency absent | High |
+| T-ADVANCE-EXCESSIVE | More than one year's rent (over 366 days) is demanded upfront, read from the period ("two years in advance") or from the amount compared with a yearly rent. The Lagos State Tenancy Law 2011 limits rent from a new tenant to one year in advance; wording stays cautious ("some states, such as Lagos, set limits"). (Added) | High |
+| T-CONTRADICTION | Clauses conflict: rent is demanded upfront for longer than the tenancy lasts (for example a 1-year tenancy with 2 years' rent demanded), or the extraction noted two clauses that contradict each other (Added) | High |
 | T-RENT-DISCRETION | Clause lets the landlord change rent unilaterally | High |
-| T-NOTICE-MISSING | No notice period for ending the tenancy | High |
-| T-NOTICE-SHORT | Notice period under 1 month stated for a yearly tenancy | Medium |
-| T-DEPOSIT-UNCLEAR | A deposit is mentioned with no refund terms | Medium |
+| T-AUTO-RENEW | The tenancy renews automatically at a rent the landlord decides alone (Added) | Medium |
+| T-NOTICE-MISSING | No notice period for ending the tenancy, either general or for the landlord or tenant separately | High |
+| T-NOTICE-SHORT | Notice period (general, or the landlord's) under 1 month stated for a yearly tenancy | Medium |
+| T-NOTICE-UNEQUAL | Landlord and tenant notice periods are very different: one is at least twice the other and at least 30 days longer (Added) | Medium |
+| T-DEPOSIT-NONREFUNDABLE | Caution deposit is non-refundable, forfeited, or may be used by the landlord for any purpose (Added) | High |
+| T-DEPOSIT-UNCLEAR | A deposit is mentioned with no refund terms (not raised when T-DEPOSIT-NONREFUNDABLE fires on the same clause) | Medium |
+| T-FEES-EXCESSIVE | One fee is over 10% of the yearly rent, all fees together are over 20%, or extra levies are charged (development levy, inspection fee, "omonile" and similar). 10% is LASRERA's stated position for agency and for legal fees. (Added) | Medium |
+| T-NO-RECEIPT | Payment must be in cash with no mention of a receipt, or the agreement says no receipt will be given (Added) | High |
 | T-REPAIRS-UNCLEAR | No statement of who pays for repairs | Low |
+| T-REPAIRS-STRUCTURAL | The tenant must pay for structural or major repairs (roof, walls, wiring, plumbing, "all repairs") or for defects that existed before the tenancy (Added) | High |
+| T-ENTRY-NO-NOTICE | The landlord or agent may enter without notice, or "at any time" with no notice or consent required (Added) | Medium |
+| T-TERMINATION-FORFEIT | The landlord may end the tenancy early without refunding rent already paid, or "at any time" with nothing said about a refund (Added) | High |
+| T-RIGHTS-WAIVED | The tenant gives up the right to go to court or a tribunal, or the landlord's decision is final (Added) | High |
+| T-RESTRICTIONS-UNUSUAL | Unusual personal restrictions: visitors, guests, cooking, overnight stays, curfews or gate times (Added) | Medium |
+| T-PRIOR-BILLS | The tenant must pay bills or debts from previous occupants or from before the tenancy (Added) | Medium |
 | T-SIG-LANDLORD | Landlord signature absent | High |
 | T-SIG-TENANT | Tenant signature absent | Medium |
 | T-WITNESS-MISSING | No witness name or signature | Medium |
 | T-DATE-MISSING | Agreement is undated | Medium |
+
+**Tenancy: fallback judgement (Added)**
+
+The extraction model also lists clauses it judges clearly unfair to the tenant. A fallback flag fires when that clause was read with enough confidence and none of the rules for that clause fired. Severity is always set by the rule engine, never by the model, and the clause itself is the quote.
+
+| Flag ID | Clause | Not raised when this rule already fired | Severity |
+| --- | --- | --- | --- |
+| T-UNFAIR-RENT-REVIEW | Rent review | T-RENT-DISCRETION | Medium |
+| T-UNFAIR-DEPOSIT | Deposit | T-DEPOSIT-NONREFUNDABLE, T-DEPOSIT-UNCLEAR | Medium |
+| T-UNFAIR-REPAIRS | Repairs | T-REPAIRS-STRUCTURAL | Medium |
+| T-UNFAIR-NOTICE | Notice | T-NOTICE-SHORT, T-NOTICE-UNEQUAL | Medium |
+| T-UNFAIR-ADVANCE | Advance payment | T-ADVANCE-EXCESSIVE, T-CONTRADICTION | Medium |
+| T-UNFAIR-FEES | Fees | T-FEES-EXCESSIVE | Medium |
+| T-UNFAIR-PAYMENT | Payment method and receipts | T-NO-RECEIPT | Medium |
+| T-UNFAIR-ENTRY | Landlord entry | T-ENTRY-NO-NOTICE | Medium |
+| T-UNFAIR-TERMINATION | Early termination | T-TERMINATION-FORFEIT, T-RIGHTS-WAIVED | Medium |
+| T-UNFAIR-RENEWAL | Renewal | T-AUTO-RENEW | Medium |
+| T-UNFAIR-DISPUTE | Disputes | T-RIGHTS-WAIVED | Medium |
+| T-UNFAIR-RESTRICTIONS | House rules | T-RESTRICTIONS-UNUSUAL | Medium |
+| T-UNFAIR-UTILITIES | Bills | T-PRIOR-BILLS | Medium |
 
 **Receipt of sale or deed of assignment**
 
@@ -270,6 +306,8 @@ The rule engine is the trust layer. Each rule reads extracted fields and either 
 | S-PRICE-MISSING | Price absent or paid amount does not match the stated total | High |
 | S-PAYMENT-PARTIAL | Receipt shows part payment with no schedule or balance terms | Medium |
 | S-TITLE-NOT-REFERENCED | No title document, survey plan number or registration reference mentioned | High |
+| S-SURVEY-PLAN-MISSING | A title document is cited but no survey plan number or reference. When there is no title at all, S-TITLE-NOT-REFERENCED covers it, so it does not fire twice. (Added) | Medium |
+| S-PAYMENT-NOT-ITEMISED | Payment is not broken down: other charges (survey, documentation, legal, agency, family levies) are listed without amounts, or one sum is "inclusive of" other charges (Added) | Medium |
 | S-CONSENT-NOT-MENTIONED | Document is a deed of assignment and does not mention governor's consent | Medium |
 | S-SIG-SELLER | Seller signature absent | High |
 | S-WITNESS-MISSING | No witness name or signature | Medium |
@@ -280,7 +318,7 @@ The rule engine is the trust layer. Each rule reads extracted fields and either 
 - **Tenancy:** ask for the landlord's proof of ownership or authority to let; get the notice and rent-review terms in writing; get a receipt for every payment; photograph the signed copy and keep one original.
 - **Sale:** ask the seller for the original title document; do an official search at the state land registry; confirm the survey plan with the state surveyor-general's office; ask for the seller's ID and past receipts; confirm governor's consent requirements; do not pay the balance until these are done.
 
-Checklist wording always ends with "confirm with your state land registry", because requirements differ between states. Thresholds such as the minimum notice period are config values, not hard-coded.
+Items linked to fired flags come first (for example "Pay by bank transfer where you can, and get a signed receipt for every payment" for T-NO-RECEIPT). For land documents (sale, and comparisons that include a sale, survey plan or authority letter), the checklist ends with "confirm with your state land registry", because requirements differ between states. Tenancy checklists do not have this line. Every item also has static Nigerian Pidgin copy. Thresholds such as the minimum notice period are config values, not hard-coded.
 
 ## 10. Non-functional requirements
 

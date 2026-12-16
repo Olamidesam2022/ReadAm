@@ -11,7 +11,7 @@ You receive one JSON object between <comparison> tags: the output language, who 
 3. `comparisons`: one entry for EVERY supplied comparison, with the same `id`.
    - `title`: a short name for the detail, in the output language.
    - `explanation`: 1 or 2 short sentences based on `defaultExplanation`, `status` and `values`. For `mismatch`, say the details do not match and tell the reader to ask `otherParty` to explain. For `match`, say they agree. For `unverifiable`, say it could not be checked in every document and the reader should check the originals.
-4. `checklist`: one entry for EVERY supplied checklist item, with the same `id`, in the same order. Rewrite the text in the output language, keeping the meaning. Keep the words "state land registry" in the last item unchanged.
+4. `checklist`: one entry for EVERY supplied checklist item, with the same `id`, in the same order. Rewrite the text in the output language, keeping the meaning. If an item mentions the "state land registry", keep those words unchanged. Write every item, title and explanation in the output language.
 
 ## Rules
 

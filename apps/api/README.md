@@ -8,7 +8,7 @@ The design follows the PRD: **AI extracts, rules decide, AI explains.**
 2. **Normalise**: HEIC and PDF pages become JPEG, with EXIF rotation applied and the long edge capped at 2000 px.
 3. **Extract**: one model call reads the pages into structured fields with confidences. The output is checked with Zod.
 4. **Evaluate**: a deterministic rule engine (`src/rules/`) decides which flags fire. No model is involved.
-5. **Explain**: one model call writes the summary and the flag explanations. Its output is post-validated: the same flags, the same checklist, no "illegal" or "invalid", and every explanation ends with a question. If that fails twice, static English copy is used instead.
+5. **Explain**: one model call writes the summary and the flag explanations. Its output is post-validated: the same flags, the same checklist, no "illegal" or "invalid", every explanation ends with a question, and Pidgin output must really be in Pidgin. If that fails twice, static copy is used instead: Pidgin when Pidgin was asked for (tenancy and sale), else English.
 
 No database, no file storage, no auth. Uploads exist only in memory and are dropped once extraction ends. Extracted fields and fired flags are cached in memory for 10 minutes to serve the language toggle.
 
@@ -35,13 +35,13 @@ npm run dev                 # http://localhost:8080
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `MODEL_PROVIDER` | `meta` | `meta` (Meta Model API, muse-spark) or `gemini` |
-| `MODEL_API_KEY` | (required for meta) | Meta Model API key from dev.meta.ai. Server only, never logged or returned. The server refuses to start without the key for the chosen provider. |
+| `MODEL_API_KEY` | (required for meta) | Meta Model API key from dev.meta.ai. Server only, never logged or returned. Without the key for the chosen provider the server still starts (so the host's port check passes), logs an error, and every analysis returns `MODEL_FAILURE`. |
 | `GEMINI_API_KEY` | (required for gemini) | Gemini access. Server only, never logged or returned. |
 | `MODEL_ID` | `muse-spark-1.3` / `gemini-3.8-flash` | Model id, so it can change without a code edit. The default depends on the provider. |
 | `MODEL_REASONING_EFFORT` | `low` | Meta only: `minimal`, `low`, `medium`, `high`, `xhigh` or `max`. Higher is slower and can exceed `MODEL_TIMEOUT_MS`. |
 | `MODEL_THINKING_LEVEL` | `LOW` | Gemini only: `LOW`, `MEDIUM` or `HIGH` (`MINIMAL` is rejected by gemini-3.8-flash). |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | The only allowed CORS origin (comma-separate for more than one) |
-| `PORT` | `8080` | Server port |
+| `PORT` | `8080` | Server port. The server binds `0.0.0.0:$PORT`; Render sets `PORT` itself. |
 | `RATE_LIMIT_PER_HOUR` | `10` | Requests per IP per hour on `/api/analyze` |
 | `EXPLAIN_RATE_LIMIT_PER_HOUR` | `60` | Requests per IP per hour on `/api/explain` |
 | `COMPARE_RATE_LIMIT_PER_HOUR` | `5` | Requests per IP per hour on `/api/compare` (each one runs up to 4 extractions) |
@@ -72,7 +72,7 @@ Validation runs in this order and stops at the first failure:
 1. Rate limit (429)
 2. File present and non-empty (415)
 3. Real type by magic bytes: JPEG, PNG, PDF, HEIC or HEIF (415)
-4. Size ≤ 10 MB (413)
+4. Size ≤ 10 MB (413). Multer accepts up to 12 MB so the type check can run first.
 5. PDF ≤ 4 pages (413)
 6. `docType` and `lang` enums (400)
 
@@ -127,13 +127,15 @@ Returns `{ subject, body }`. `subject` is set only for email. The draft is check
 - **`fields`**: every text field is `{ value, confidence }`. A value the model was unsure of (confidence < 0.4) is returned as `null`, with its confidence kept. The rules treat it as missing too, so the summary card and the flags always agree.
 - **Signatures**: booleans, as in section 7 (`tenancy`: landlord, tenant, witness; `sale`: seller, buyer, witness). Sale results also include `docKind` (`receipt` | `deed`) and `governorConsentMentioned` (boolean).
 - **`flags`**: `severity`, `quote` and `missing` always come from the rule engine, never from the model. A quote is always a substring of the extracted text. `/api/explain` returns the full flag objects, with the same ids and quotes as `/api/analyze`.
-- **`lang`** is the language the copy is actually written in. If the explain step falls back to static copy, `lang` is `en` even when `pcm` was requested.
-- **Checklist**: items linked to fired flags come first, then the standard items for the document type. The last item always ends with "confirm with your state land registry".
+- **`lang`** is the language the copy is actually written in. The static fallback has Pidgin copy for every tenancy and sale flag and checklist item, so `pcm` stays `pcm`; a comparison's fallback is English, and then `lang` is `en`.
+- **New fields (additive)**: tenancy `fields` also has `advancePayment` (rent demanded upfront, kept apart from `duration`), `landlordNoticePeriod`, `tenantNoticePeriod`, `feesClause`, `paymentClause`, `entryClause`, `terminationClause`, `renewalClause`, `disputeClause`, `restrictionsClause` and `utilitiesClause`. Sale `fields` also has `surveyPlanReference` and `otherCharges`.
+- **English flag titles** are always the fixed rule titles from `flagCopy.ts`, so a title always names the issue its id stands for.
+- **Checklist**: items linked to fired flags come first, then the standard items for the document type. For land documents (sale, and comparisons that include a sale, survey plan or authority letter) the last item ends with "confirm with your state land registry". Tenancies have no land registry line.
 - Every response that has a `requestId` also sends it in the `X-Request-Id` header. All `/api` responses are `Cache-Control: no-store`.
 
 ## Errors
 
-Every error has the shape `{ "error": { "code", "message", "retryable" }, "requestId"? }`. Messages are in Pidgin when `lang` is `pcm`.
+Every error has the shape `{ "error": { "code", "message", "retryable", "reason"? }, "requestId"? }`. Messages are in Pidgin when `lang` is `pcm`. `reason` is set for upload errors: the multer code (`LIMIT_FILE_SIZE`, `LIMIT_FILE_COUNT`, `LIMIT_UNEXPECTED_FILE`, `LIMIT_FIELD_VALUE`, `LIMIT_FIELD_COUNT`, `LIMIT_PART_COUNT`, ...) or `MALFORMED_MULTIPART`, each with its own message. On `/api/analyze`, more than one file or a file in the wrong field is `BAD_REQUEST`; on `/api/compare`, more than 4 files is `TOO_MANY_FILES`.
 
 | Code | HTTP | When |
 | --- | --- | --- |
@@ -152,15 +154,21 @@ Every error has the shape `{ "error": { "code", "message", "retryable" }, "reque
 
 ## Rules and checklists
 
+The full list of flag ids, when each one fires, and its severity is in [prd.md section 9](prd.md#9-rule-engine-flags).
+
 - [src/rules/config.ts](src/rules/config.ts) holds every threshold and phrase list: `minConfidence` 0.4, `minNoticeDaysYearly` 30, the rent discretion phrases, the seller capacity phrases and so on. Tune rules here, not in the rule code.
-- [src/rules/tenancy.ts](src/rules/tenancy.ts) and [src/rules/sale.ts](src/rules/sale.ts) hold the 24 rules from PRD section 9. [src/rules/surveyPlan.ts](src/rules/surveyPlan.ts) (`V-*`) and [src/rules/authorityLetter.ts](src/rules/authorityLetter.ts) (`A-*`) hold 13 more for the compare-only types.
+- [src/rules/tenancy.ts](src/rules/tenancy.ts) (27 rules) and [src/rules/sale.ts](src/rules/sale.ts) (13 rules) hold the PRD section 9 rules plus later additions. [src/rules/surveyPlan.ts](src/rules/surveyPlan.ts) (`V-*`) and [src/rules/authorityLetter.ts](src/rules/authorityLetter.ts) (`A-*`) hold 13 more for the compare-only types.
+- **Fallback judgement**: the tenancy extraction also returns `unfairClauses` (clause field + one-line reason). When a clause was read with enough confidence, the model judged it clearly unfair, and none of the rules for that clause fired, the engine raises `T-UNFAIR-<CLAUSE>` (severity medium, the clause as quote). The reason goes to the explain step only, never to the client.
 - [src/rules/compare.ts](src/rules/compare.ts) holds the comparison engine and its matchers. Its tolerances (`areaTolerance`, `amountTolerance`, `locationOverlap`) are in the config.
-- [src/rules/flagCopy.ts](src/rules/flagCopy.ts) holds the static English title, explanation and question for each flag.
+- [src/rules/flagCopy.ts](src/rules/flagCopy.ts) holds the static English (and, for tenancy and sale, Pidgin) title, explanation and question for each flag.
 - [src/rules/checklists.ts](src/rules/checklists.ts) holds the static checklists.
 
 Interpretation choices worth a lawyer's review:
 
-- `T-DURATION-MISSING` fires if either the start date or the term is missing.
+- `T-DURATION-MISSING` fires when the length of the tenancy is missing; a missing start date is `T-START-DATE-MISSING`.
+- `T-ADVANCE-EXCESSIVE` fires above 12 months of rent upfront (`maxAdvanceDays`). Checked December 2026: the Lagos State Tenancy Law 2011 limits rent demanded from a new tenant to one year; a 2025 replacement bill was still unclear. The copy only says "some states, such as Lagos, set limits".
+- `T-FEES-EXCESSIVE` fires when one fee is above 10% of the yearly rent, all fees are above 20%, or there are extra levies.
+- `S-SURVEY-PLAN-MISSING` fires only when a title is cited without a survey plan; no title at all is `S-TITLE-NOT-REFERENCED`.
 - `T-WITNESS-MISSING` and `S-WITNESS-MISSING` fire if the witness signature or name is missing, or if a witness space is left blank. That last case is how sample D, "one witness missing", is detected.
 - `S-PROPERTY-VAGUE` fires if the location, size or boundary is missing, or if the boundary has no measurement, beacon or survey reference.
 - `S-PRICE-MISSING` covers a missing price, or a paid amount higher than the total. A paid amount lower than the total is `S-PAYMENT-PARTIAL`, so the same issue never fires twice.
@@ -178,7 +186,7 @@ The Pidgin copy in the fixtures and the Pidgin error messages are written in pla
 
 ## Tests
 
-`npm test` runs 217 tests with no API key and no network access:
+`npm test` runs 270 tests with no API key and no network access:
 
 - **Rule engine**: each rule has a case that fires it and one that does not. PRD samples A to E return exactly their expected flags, and the clean sample returns none. Quotes are substrings of the extracted text.
 - **Comparison engine**: the name, location, plot size and amount matchers; match, mismatch and unverifiable (never a guessed match); the compare checklist; key-date checks.
@@ -191,7 +199,7 @@ Before the demo, still run the five real sample documents against a live key. Th
 
 ## Deploying (Render or Railway)
 
-1. Deploy from the `Dockerfile` (Node 22 slim, runs as a non-root user, health check on `/health`).
+1. Deploy from the `Dockerfile` (Node 22 slim, runs as a non-root user, health check on `/health`). On Render: runtime Docker, Dockerfile path `apps/api/Dockerfile`, Docker build context `.` (the repo root), and no start command override (the image runs `node dist/server.js`). The server binds `0.0.0.0:$PORT` within about a second; image, PDF and HEIC libraries load in the background after that.
 2. Set `MODEL_API_KEY` (or `MODEL_PROVIDER=gemini` and `GEMINI_API_KEY`), `FRONTEND_ORIGIN` (your Vercel URL) and, if needed, `MODEL_ID`.
 3. HTTPS is terminated by the host. Keep `TRUST_PROXY=1` so the rate limit sees real client IPs.
 4. On free tiers that sleep when idle, the frontend can call `/health` on page load to wake the server.

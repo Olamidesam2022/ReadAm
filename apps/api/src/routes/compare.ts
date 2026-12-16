@@ -9,6 +9,7 @@ import { extract, type Extraction, type StepDeps } from '../pipeline/extract.js'
 import { normalise } from '../pipeline/normalise.js';
 import { Deadline, StepTimer, TimeoutError, withTimeout } from '../pipeline/timeout.js';
 import { validateFile } from '../pipeline/validate.js';
+import { uploadError } from '../uploadErrors.js';
 import { buildCompareChecklist } from '../rules/checklists.js';
 import { compareDocuments, type CompareInputDoc } from '../rules/compare.js';
 import { evaluate, type FiredFlag } from '../rules/engine.js';
@@ -76,11 +77,7 @@ const uploadAll: RequestHandler = (req, res, next) => {
   upload(req, res, (err: unknown) => {
     if (!err) return next();
     res.locals.lang = bodyLang(req);
-    if (err instanceof multer.MulterError) {
-      if (err.code === 'LIMIT_FILE_COUNT') return next(new AppError('TOO_MANY_FILES'));
-      if (err.code === 'LIMIT_FILE_SIZE') return next(new AppError('TOTAL_SIZE_EXCEEDED'));
-    }
-    return next(new AppError('BAD_REQUEST', { message: MESSAGES.compareBody, cause: err }));
+    return next(uploadError(err, 'compare'));
   });
 };
 
@@ -244,6 +241,7 @@ export function compareRouter(ctx: AppContext): Router {
       const checklist = buildCompareChecklist(
         comparisons.filter((c) => c.status === 'mismatch').map((c) => c.id),
         allFlags.map((f) => f.id),
+        states.map((s) => s.docType),
       );
       timer.mark('compare');
 

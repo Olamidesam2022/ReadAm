@@ -60,6 +60,50 @@
       "landlord": true,
       "tenant": true,
       "witness": true
+    },
+    "advancePayment": {
+      "value": null,
+      "confidence": 0
+    },
+    "landlordNoticePeriod": {
+      "value": null,
+      "confidence": 0
+    },
+    "tenantNoticePeriod": {
+      "value": null,
+      "confidence": 0
+    },
+    "feesClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "paymentClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "entryClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "terminationClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "renewalClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "disputeClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "restrictionsClause": {
+      "value": null,
+      "confidence": 0
+    },
+    "utilitiesClause": {
+      "value": null,
+      "confidence": 0
     }
   },
   "summary": "You wan rent 2-bedroom flat for 14 Ikot Ekpene Rd, Calabar from Mr A. Okon for NGN 600,000 per year. Di tenancy na for 1 year, e go start 1st January 2027. Two serious things dey wey you suppose check before you sign.",
@@ -105,10 +149,6 @@
     {
       "id": "C-6",
       "text": "Snap di signed agreement and keep one original copy."
-    },
-    {
-      "id": "C-7",
-      "text": "Wetin dem need no be di same for every state, so confirm with your state land registry."
     }
   ],
   "disclaimer": "This is information to help you ask better questions, not legal advice."

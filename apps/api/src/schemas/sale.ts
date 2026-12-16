@@ -25,6 +25,10 @@ export const SaleFieldsSchema = z.object({
   amountPaid: text('Amount paid on this receipt or deed, with currency'),
   paymentTerms: text('Payment schedule or balance terms'),
   titleReference: text('Title document, registration number or survey plan number'),
+  surveyPlanReference: text('Survey plan number or reference, if the document mentions one'),
+  otherCharges: text(
+    'Charges besides the land price, as written: survey, documentation, legal or agency fees, family or community levies',
+  ),
   governorConsentMentioned: z.boolean().describe("True only if the document mentions the governor's consent"),
   documentDate: text('Date of the document'),
   witnessName: text('Name of a witness, if written'),

@@ -1,5 +1,5 @@
 import type { SaleFields } from '../schemas/sale.js';
-import { MISSING, containsPhrase, fieldText, isPresent, isSigned, quoted, type Rule } from './engine.js';
+import { MISSING, containsPhrase, containsStem, fieldText, isPresent, isSigned, quoted, type Rule } from './engine.js';
 
 /** Receipt of sale and deed of assignment rules (PRD section 9). Order here is the order flags are returned. */
 
@@ -111,6 +111,34 @@ export const saleRules: Array<Rule<SaleFields>> = [
     severity: 'high',
     docType: 'sale',
     test: (f, cfg) => (!isPresent(f.titleReference, cfg) ? MISSING : null),
+  },
+  {
+    // A title is cited but no survey plan. (No title at all is S-TITLE-NOT-REFERENCED, which already names the survey plan.)
+    id: 'S-SURVEY-PLAN-MISSING',
+    severity: 'medium',
+    docType: 'sale',
+    test: (f, cfg) => {
+      if (!isPresent(f.titleReference, cfg) || isPresent(f.surveyPlanReference, cfg)) return null;
+      const elsewhere = [f.titleReference, f.boundaryDescription, f.property]
+        .filter((field) => isPresent(field, cfg))
+        .some((field) => containsStem(fieldText(field), cfg.surveyPlanStems));
+      return elsewhere ? null : MISSING;
+    },
+  },
+  {
+    // One sum for land and other charges, or charges listed without amounts.
+    id: 'S-PAYMENT-NOT-ITEMISED',
+    severity: 'medium',
+    docType: 'sale',
+    test: (f, cfg) => {
+      const charges = isPresent(f.otherCharges, cfg) ? fieldText(f.otherCharges) : null;
+      if (charges && !/\d/.test(charges)) return quoted(f.otherCharges);
+      if (charges && hasDigit(charges)) return null; // the charges have their own amounts
+      for (const field of [f.price, f.amountPaid]) {
+        if (isPresent(field, cfg) && containsPhrase(fieldText(field), cfg.lumpSumPhrases)) return quoted(field);
+      }
+      return null;
+    },
   },
   {
     id: 'S-CONSENT-NOT-MENTIONED',

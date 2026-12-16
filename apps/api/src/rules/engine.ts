@@ -7,7 +7,7 @@ import { authorityLetterRules } from './authorityLetter.js';
 import { rulesConfig, type RulesConfig } from './config.js';
 import { saleRules } from './sale.js';
 import { surveyPlanRules } from './surveyPlan.js';
-import { tenancyRules } from './tenancy.js';
+import { tenancyFallbackFlags, tenancyFallbackIds, tenancyRules } from './tenancy.js';
 
 /**
  * The rule engine: plain deterministic code, never a model call.
@@ -24,7 +24,14 @@ export type Rule<F> = {
   test: (f: F, cfg: RulesConfig) => RuleHit | null;
 };
 
-export type FiredFlag = { id: string; severity: Severity; quote: string | null; missing: boolean };
+export type FiredFlag = {
+  id: string;
+  severity: Severity;
+  quote: string | null;
+  missing: boolean;
+  /** Fallback flags only: the extraction model's one-line reason, passed to the explain step. Never sent to the client. */
+  reason?: string;
+};
 
 // ---- helpers shared by the rule files ----
 
@@ -47,6 +54,16 @@ export const MISSING: RuleHit = { quote: null, missing: true };
 export const quoted = (field: TextField): RuleHit => ({ quote: quoteOf(field), missing: false });
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** A case-insensitive test of a regex source string from the config. */
+export const matches = (text: string | null | undefined, pattern: string): boolean => !!text && new RegExp(pattern, 'i').test(text);
+
+/** Splits a clause into sentences or parts (on . ; : and new lines), so words are matched within one part. */
+export const sentences = (text: string): string[] =>
+  text
+    .split(/(?<!\b(?:no|st|rd|mr|mrs|dr|ave))(?:\.(?!\d)|[;:\n])+/i)
+    .map((s) => s.trim())
+    .filter(Boolean);
 
 /** Case-insensitive phrase match on word boundaries, so "agent" does not match "management". */
 export function containsPhrase(haystack: string | null | undefined, phrases: readonly string[]): boolean {
@@ -103,14 +120,27 @@ export function evaluate<D extends CompareDocType>(
   const hits = rules.map((rule) => ({ rule, hit: rule.test(fields, cfg) }));
 
   const corpus = extractedTexts(fields);
+  // A quote must be a substring of the extracted text. Anything else is dropped, never shown.
+  const checkQuote = (q: string | null) => (q !== null && corpus.some((t) => t.includes(q)) ? q : null);
   const fired: FiredFlag[] = [];
   for (const { rule, hit } of hits) {
     if (!hit) continue;
-    // A quote must be a substring of the extracted text. Anything else is dropped, never shown.
-    const quote = hit.quote !== null && corpus.some((t) => t.includes(hit.quote as string)) ? hit.quote : null;
-    fired.push({ id: rule.id, severity: rule.severity, quote, missing: hit.missing });
+    fired.push({ id: rule.id, severity: rule.severity, quote: checkQuote(hit.quote), missing: hit.missing });
+  }
+
+  // Tenancy: clauses the extraction model judged clearly unfair, where no rule above covers them.
+  if (docType === 'tenancy') {
+    const firedIds = new Set(fired.map((f) => f.id));
+    for (const flag of tenancyFallbackFlags(fields as TenancyFields, firedIds, cfg)) {
+      fired.push({ ...flag, quote: checkQuote(flag.quote) });
+    }
   }
   return fired;
+}
+
+/** Ids of the fallback flags (T-UNFAIR-*), which are not rules of their own. */
+export function listFallbackFlagIds(): string[] {
+  return tenancyFallbackIds();
 }
 
 /** Every rule's id, severity and docType. A function, so the rule files can import helpers from here. */

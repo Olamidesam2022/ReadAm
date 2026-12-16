@@ -65,6 +65,14 @@
       "seller": true,
       "buyer": true,
       "witness": true
+    },
+    "surveyPlanReference": {
+      "value": null,
+      "confidence": 0
+    },
+    "otherCharges": {
+      "value": null,
+      "confidence": 0
     }
   },
   "summary": "This is a receipt of sale for one plot (100ft by 50ft) at Ikot Ansa, Calabar Municipality. Chief Okon Edet, signing as family representative, received N3,000,000 from Emeka Nwosu. There are 3 high-priority points to check before you pay any more money.",

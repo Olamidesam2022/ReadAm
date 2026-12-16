@@ -6,10 +6,10 @@ import { blurScore, normalise } from '../src/pipeline/normalise.js';
 import { Deadline } from '../src/pipeline/timeout.js';
 import { buildChecklist } from '../src/rules/checklists.js';
 import { evaluate } from '../src/rules/engine.js';
-import { toTenancyResponseFields } from '../src/schemas/contract.js';
+import { toSaleResponseFields, toTenancyResponseFields } from '../src/schemas/contract.js';
 import type { ExplainOutput } from '../src/schemas/explainOutput.js';
 import { makeJpeg } from './helpers.js';
-import { cleanTenancyFields, sampleATenancyFields } from './samples.js';
+import { cleanTenancyFields, sampleATenancyFields, sampleCSaleFields } from './samples.js';
 import sharp from 'sharp';
 
 function sampleInput(): ExplainInput {
@@ -46,13 +46,38 @@ describe('explain post-validation', () => {
     ['missing_question', (o) => ({ ...o, flags: o.flags.map((f) => ({ ...f, explanation: 'No question here.' })) })],
     ['banned_wording', (o) => ({ ...o, summary: 'This agreement is illegal.' })],
     ['banned_wording', (o) => ({ ...o, flags: o.flags.map((f) => ({ ...f, title: 'Invalid clause' })) })],
-    [
-      'registry_line_missing',
-      (o) => ({ ...o, checklist: o.checklist.map((c, i, all) => (i === all.length - 1 ? { ...c, text: 'Check with someone.' } : c)) }),
-    ],
   ])('rejects %s', (reason, mutate) => {
     const input = sampleInput();
     expect(postValidate(mutate(goodOutput(input)), input)).toBe(reason);
+  });
+
+  it('requires the land registry line for a sale, but not for a tenancy', () => {
+    const fields = sampleCSaleFields();
+    const flags = evaluate('sale', fields);
+    const sale: ExplainInput = {
+      docType: 'sale',
+      lang: 'en',
+      fields: toSaleResponseFields(fields),
+      flags,
+      checklist: buildChecklist('sale', flags.map((f) => f.id)),
+    };
+    const dropLast = (o: ExplainOutput) => ({
+      ...o,
+      checklist: o.checklist.map((c, i, all) => (i === all.length - 1 ? { ...c, text: 'Check with someone.' } : c)),
+    });
+    expect(postValidate(goodOutput(sale), sale)).toBeNull();
+    expect(postValidate(dropLast(goodOutput(sale)), sale)).toBe('registry_line_missing');
+    const tenancy = sampleInput();
+    expect(postValidate(dropLast(goodOutput(tenancy)), tenancy)).toBeNull();
+  });
+
+  it('rejects Pidgin output whose checklist and titles are still the English input', () => {
+    const input = { ...sampleInput(), lang: 'pcm' as const };
+    const out = goodOutput(input);
+    out.flags = out.flags.map((f) => ({ ...f, title: f.id === 'T-RENT-DISCRETION' ? 'Landlord can raise rent at will' : 'No notice period stated' }));
+    expect(postValidate(out, input)).toBe('not_translated');
+    out.checklist = out.checklist.map((c) => ({ ...c, text: `${c.text} (pcm)` }));
+    expect(postValidate(out, input)).toBeNull();
   });
 
   it('accepts a question followed by a closing quote', () => {
