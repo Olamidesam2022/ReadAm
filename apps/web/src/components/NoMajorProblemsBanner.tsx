@@ -31,9 +31,9 @@ export function NoMajorProblemsBanner({ remaining, onJump }: NoMajorProblemsBann
   return (
     <section aria-labelledby={titleId} data-risk-level="no-major-problems" className="rounded-card border border-success-fg bg-success-bg p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <CircleCheck aria-hidden="true" className="size-7 shrink-0 text-success-fg" />
+        <CircleCheck aria-hidden="true" className="size-6 shrink-0 text-success-fg" />
         <div className="min-w-0 flex-1 break-words">
-          <h2 id={titleId} className="text-lg font-semibold text-success-fg">
+          <h2 id={titleId} className="text-base font-semibold text-success-fg">
             <SpeakableText id="good-title" text={text.title} />
           </h2>
           <p className="mt-1 text-ink">

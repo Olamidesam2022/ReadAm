@@ -25,7 +25,7 @@ export function QualityNotice({ onRetake }: QualityNoticeProps) {
       <div className="flex items-start gap-3">
         <ImageOff aria-hidden="true" className="size-6 shrink-0 text-medium-fg" />
         <div className="min-w-0">
-          <h2 id={titleId} className="text-lg font-semibold text-medium-fg">
+          <h2 id={titleId} className="text-base font-semibold text-medium-fg">
             {t.quality.title}
           </h2>
           <p className="mt-1 text-ink">{t.quality.body}</p>

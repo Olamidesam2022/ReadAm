@@ -65,7 +65,7 @@ export function FlagCard({ flag, onDraft, collapsible }: FlagCardProps) {
   return (
     <article id={flagCardId(flag.id)} tabIndex={-1} aria-labelledby={titleId} className="card scroll-mt-4 p-4 focus-ring sm:p-5">
       {collapsible ? (
-        <h3 id={titleId} className="text-lg font-semibold">
+        <h3 id={titleId} className="text-base font-semibold">
           <button
             type="button"
             aria-expanded={open}
@@ -86,14 +86,14 @@ export function FlagCard({ flag, onDraft, collapsible }: FlagCardProps) {
       ) : (
         <>
           <SeverityChip severity={flag.severity} />
-          <h3 id={titleId} className="mt-3 text-lg font-semibold">
+          <h3 id={titleId} className="mt-3 text-base font-semibold">
             {title}
           </h3>
         </>
       )}
       <div id={bodyId} hidden={!open}>
       {flag.explanation ? (
-        <p className="mt-1 text-base text-ink">
+        <p className="mt-1 text-md text-ink">
           <SpeakableText id={`flag-text-${flag.id}`} text={flag.explanation} />
         </p>
       ) : null}
@@ -101,7 +101,7 @@ export function FlagCard({ flag, onDraft, collapsible }: FlagCardProps) {
       {quote !== null ? (
         <figure className={cn('mt-4 rounded border-l-4 bg-sand px-4 py-3', quoteBorder[flag.severity])}>
           <figcaption className="text-xs font-semibold uppercase tracking-wide text-low-fg">{t.quoteLabel}</figcaption>
-          <blockquote id={quoteId} className="mt-1 text-base text-ink">
+          <blockquote id={quoteId} className="mt-1 text-md text-ink">
             “{isLong && !quoteOpen ? truncateQuote(quote) : quote}”
           </blockquote>
           {isLong ? (
@@ -135,7 +135,7 @@ export function FlagCard({ flag, onDraft, collapsible }: FlagCardProps) {
             {t.whyItMatters}
             <ChevronDown aria-hidden="true" className={cn('size-5 shrink-0 transition-transform', whyOpen && 'rotate-180')} />
           </button>
-          <p id={whyId} hidden={!whyOpen} className="pb-1 pt-1 text-base text-ink">
+          <p id={whyId} hidden={!whyOpen} className="pb-1 pt-1 text-md text-ink">
             {flag.whyItMatters}
           </p>
         </div>

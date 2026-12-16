@@ -27,7 +27,7 @@ export function Checklist({ items, location, title }: ChecklistProps) {
   return (
     <section aria-labelledby={headingId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={headingId} className="text-xl font-semibold">
+        <h2 id={headingId} className="text-lg font-semibold">
           {title ?? t.checklistTitle}
         </h2>
         {items.length > 0 ? (

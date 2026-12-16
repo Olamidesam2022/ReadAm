@@ -40,12 +40,12 @@ export function SummaryCard({ summary, title, switching, className }: SummaryCar
   return (
     <section aria-labelledby={headingId} aria-busy={switching || undefined} className={cn('card p-4 sm:p-5', className)}>
       <div className="flex min-h-touch items-center justify-between gap-2">
-        <h2 id={headingId} className="text-lg font-semibold">
+        <h2 id={headingId} className="text-base font-semibold">
           {title}
         </h2>
         {summary ? <ListenButton sourceId="summary" title={title} blocks={summarySpeech(summary)} disabled={switching} className="-mr-2 !px-2" /> : null}
       </div>
-      <div className="mt-2 text-base">
+      <div className="mt-2 text-sm">
         {switching ? (
           <SkeletonText lines={3} />
         ) : (
@@ -96,7 +96,7 @@ export function WhatWeReadCard({ typed, title, switching = false, className }: W
 
   return (
     <section aria-labelledby={headingId} aria-busy={switching || undefined} className={cn('card p-4 sm:p-5', className)}>
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h2 id={headingId} className="text-base font-semibold">
         {title ?? t.read.title}
       </h2>
       <p className="mt-1 text-sm text-muted">{t.read.intro}</p>
@@ -126,7 +126,7 @@ export function WhatWeReadCard({ typed, title, switching = false, className }: W
         </p>
       ) : null}
 
-      <h3 id={signaturesId} className="mt-5 text-base font-semibold">
+      <h3 id={signaturesId} className="mt-5 text-md font-semibold">
         {t.read.signaturesTitle}
       </h3>
       <ul aria-labelledby={signaturesId} className="mt-1 divide-y divide-line">

@@ -61,7 +61,7 @@ export function ComparisonCard({ comparison, documents }: ComparisonCardProps) {
       className="card scroll-mt-4 p-4 focus-ring sm:p-5"
     >
       <StatusChip comparison={comparison} />
-      <h3 id={titleId} className="mt-3 text-lg font-semibold">
+      <h3 id={titleId} className="mt-3 text-base font-semibold">
         <SpeakableText id={`cmp-title-${comparison.id}`} text={comparison.title} />
       </h3>
       {comparison.explanation ? (
@@ -100,7 +100,7 @@ export function ComparisonCard({ comparison, documents }: ComparisonCardProps) {
                   <td key={index} className="break-words border-l border-t border-line px-3 py-2 align-top first:border-l-0">
                     {cell?.value ? (
                       <>
-                        <span className="block text-base font-semibold">{cell.value}</span>
+                        <span className="block text-md font-semibold">{cell.value}</span>
                         {cell.quote ? <q className="mt-1 block text-muted">{cell.quote}</q> : null}
                       </>
                     ) : (
