@@ -14,9 +14,11 @@ interface ChecklistProps {
   items: ChecklistItem[];
   /** Where the property is, if known. Used to open the guide for the right state. */
   location: string | null;
+  /** A heading in place of the usual one. */
+  title?: string;
 }
 
-export function Checklist({ items, location }: ChecklistProps) {
+export function Checklist({ items, location, title }: ChecklistProps) {
   const { t } = useI18n();
   const headingId = useId();
   const [ticked, setTicked] = useState<ReadonlySet<string>>(() => new Set());
@@ -26,7 +28,7 @@ export function Checklist({ items, location }: ChecklistProps) {
     <section aria-labelledby={headingId}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id={headingId} className="text-xl font-semibold">
-          {t.checklistTitle}
+          {title ?? t.checklistTitle}
         </h2>
         {items.length > 0 ? (
           <p className="text-sm font-medium text-muted" aria-live="polite">

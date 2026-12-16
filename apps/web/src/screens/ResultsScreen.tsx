@@ -8,7 +8,7 @@ import { FlagList, type FlagListHandle } from '../components/FlagList';
 import { KeyDatesCard } from '../components/KeyDatesCard';
 import { LawyerSummaryDialog } from '../components/LawyerSummaryDialog';
 import { MessagePanel } from '../components/MessagePanel';
-import { Notice } from '../components/Notice';
+import { NoMajorProblemsBanner, noMajorProblemsSpeech } from '../components/NoMajorProblemsBanner';
 import { QualityNotice } from '../components/QualityNotice';
 import { RiskBanner, riskSpeech } from '../components/RiskBanner';
 import { SummaryCard, summarySpeech, WhatWeReadCard } from '../components/SummaryCard';
@@ -18,7 +18,7 @@ import { buildSummaryText } from '../lib/copySummary';
 import { placeOf } from '../lib/fields';
 import { useI18n } from '../lib/i18n';
 import { applyExplanation, sortFlags } from '../lib/results';
-import { describeRisk } from '../lib/risk';
+import { describeRisk, hasNoMajorProblems } from '../lib/risk';
 import { ListenButton } from '../speech/ListenButton';
 import { SpeechPlayer } from '../speech/SpeechPlayerLazy';
 import { SpeechProvider } from '../speech/SpeechProvider';
@@ -46,6 +46,9 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
   const highFlags = useMemo(() => flags.filter((flag) => flag.severity === 'high'), [flags]);
   const toCheck = flags.length - highFlags.length;
   const risk = useMemo(() => describeRisk(view, t), [view, t]);
+  // Decided only from the severities of the API's flags (and never for a document we could not fully read).
+  const noMajorProblems = hasNoMajorProblems(flags, risk.level);
+  const location = placeOf(view);
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -76,7 +79,11 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
             sourceId="everything"
             label={t.speech.listenAll}
             disabled={switching}
-            blocks={[...riskSpeech(risk), ...summarySpeech(view.summary), ...highFlags.flatMap(flagSpeech), ...checklistSpeech(view.checklist)]}
+            blocks={
+              noMajorProblems
+                ? [...noMajorProblemsSpeech(t.noMajorProblems.title, t.noMajorProblems.body), ...checklistSpeech(view.checklist), ...summarySpeech(view.summary)]
+                : [...riskSpeech(risk), ...summarySpeech(view.summary), ...highFlags.flatMap(flagSpeech), ...checklistSpeech(view.checklist)]
+            }
           />
         </div>
         {switching ? (
@@ -87,8 +94,19 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
 
         <div className="mt-4 space-y-4">
           {view.readQuality !== 'good' ? <QualityNotice onRetake={onRetake} /> : null}
-          <SummaryCard summary={view.summary} title={t.summaryTitle} switching={switching} />
-          <RiskBanner risk={risk} switching={switching} onJump={onJump} />
+          {noMajorProblems ? (
+            <>
+              {/* The positive state takes the place of the risk banner, and its checklist moves up from below. */}
+              <NoMajorProblemsBanner remaining={flags.length} onJump={() => flags[0] && flagListRef.current?.jumpTo(flags[0].id)} />
+              <Checklist items={view.checklist} location={location} title={t.noMajorProblems.checklistTitle} />
+              <SummaryCard summary={view.summary} title={t.summaryTitle} switching={switching} />
+            </>
+          ) : (
+            <>
+              <SummaryCard summary={view.summary} title={t.summaryTitle} switching={switching} />
+              <RiskBanner risk={risk} switching={switching} onJump={onJump} />
+            </>
+          )}
         </div>
 
         {/* Phones read top to bottom: flags, what we read, dates, checklist. Wide screens put "What we read" beside them. */}
@@ -116,10 +134,6 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
                 >
                   {t.message.draftAllHigh}
                 </Button>
-              ) : risk.level === 'clear' ? (
-                <Notice tone="success" className="mt-3">
-                  {t.goodDocNote}
-                </Notice>
               ) : null}
               <FlagList ref={flagListRef} flags={flags} switching={switching} onDraft={(flag) => setDraftFlags([flag])} />
             </div>
@@ -132,7 +146,7 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
           <div className="min-w-0 space-y-10 lg:col-start-2 lg:row-start-2">
             {/* The API leaves keyDates out when it did not look for dates; an empty list means it looked and found none. */}
             {view.keyDates ? <KeyDatesCard items={view.keyDates} switching={switching} /> : null}
-            <Checklist items={view.checklist} location={placeOf(view)} />
+            {noMajorProblems ? null : <Checklist items={view.checklist} location={location} />}
           </div>
         </div>
 
