@@ -121,9 +121,9 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
 
   return (
     <SpeechProvider resetKey={`${result.lang}-${result.switchingTo}`}>
-      <div className="mx-auto w-full max-w-results px-4 pb-10 pt-6 sm:pt-10">
+      <div className="mx-auto w-full max-w-results px-4 pb-10 pt-6 text-md sm:pt-10">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+          <h1 ref={headingRef} tabIndex={-1} className="text-lg font-semibold sm:text-xl">
             {c.resultsTitle}
           </h1>
           <ListenButton
@@ -150,7 +150,7 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
 
         <section aria-labelledby={summaryId} aria-busy={switching || undefined} className="card mt-6 p-4 sm:p-5">
           <div className="flex min-h-touch items-center justify-between gap-2">
-            <h2 id={summaryId} className="text-lg font-semibold">
+            <h2 id={summaryId} className="text-base font-semibold">
               {c.summaryTitle}
             </h2>
             <ListenButton sourceId="summary" title={c.summaryTitle} blocks={summarySpeech(view.summary)} disabled={switching} className="-mr-2 !px-2" />
@@ -160,7 +160,7 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
 
         {open.length > 0 ? (
           <section aria-labelledby={comparisonsId} aria-busy={switching || undefined} className="mt-10">
-            <h2 id={comparisonsId} className="text-xl font-semibold">
+            <h2 id={comparisonsId} className="text-lg font-semibold">
               {c.comparisonsTitle}
             </h2>
             <ul className="mt-3 space-y-3">
@@ -199,7 +199,7 @@ export default function CompareResultsScreen({ result, onReplace, onStartOver }:
         ) : null}
 
         <section aria-labelledby={documentsId} className="mt-10">
-          <h2 id={documentsId} className="mb-3 text-xl font-semibold">
+          <h2 id={documentsId} className="mb-3 text-lg font-semibold">
             {c.documentsTitle}
           </h2>
           <Tabs

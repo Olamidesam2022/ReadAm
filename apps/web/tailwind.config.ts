@@ -33,6 +33,8 @@ const config: Config = {
     fontSize: {
       xs: ['0.75rem', { lineHeight: '1rem' }],
       sm: ['0.875rem', { lineHeight: '1.25rem' }],
+      // Body text on the results pages: a step below base, so long results fit better on a phone.
+      md: ['0.9375rem', { lineHeight: '1.375rem' }],
       base: ['1rem', { lineHeight: '1.5rem' }],
       lg: ['1.25rem', { lineHeight: '1.75rem' }],
       xl: ['1.5rem', { lineHeight: '2rem' }],

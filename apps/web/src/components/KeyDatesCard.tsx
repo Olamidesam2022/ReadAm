@@ -41,7 +41,7 @@ export function KeyDatesCard({ items, switching }: { items: KeyDate[]; switching
   return (
     <section aria-labelledby={headingId} aria-busy={switching || undefined}>
       <div className="flex min-h-touch flex-wrap items-center justify-between gap-2">
-        <h2 id={headingId} className="text-xl font-semibold">
+        <h2 id={headingId} className="text-lg font-semibold">
           {t.dates.title}
         </h2>
         {dated.length > 1 ? (
@@ -72,7 +72,7 @@ export function KeyDatesCard({ items, switching }: { items: KeyDate[]; switching
                 return (
                   <li key={item.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-4 py-3">
                     <div className="min-w-0 flex-1 basis-56">
-                      <h3 className="break-words text-base font-semibold">{item.label}</h3>
+                      <h3 className="break-words text-md font-semibold">{item.label}</h3>
                       {day && daysAway !== null ? (
                         <p className="text-ink">
                           <time dateTime={toIso(day)}>{formatDay(day)}</time>

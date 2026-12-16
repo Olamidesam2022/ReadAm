@@ -67,10 +67,10 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
 
   return (
     <SpeechProvider resetKey={`${result.lang}-${result.switchingTo}`}>
-      <div className="mx-auto w-full max-w-results px-4 pb-10 pt-6 sm:pt-10">
+      <div className="mx-auto w-full max-w-results px-4 pb-10 pt-6 text-md sm:pt-10">
         <p className="text-sm font-medium text-muted">{t.docTypes[view.docType].title}</p>
         <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-          <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold sm:text-2xl">
+          <h1 ref={headingRef} tabIndex={-1} className="text-lg font-semibold sm:text-xl">
             {t.resultsTitle}
           </h1>
           <ListenButton
@@ -118,7 +118,7 @@ export function ResultsScreen({ result, onAnalyseAnother, onRetake }: ResultsScr
           >
             <div>
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 id={flagsHeadingId} className="text-xl font-semibold">
+                <h2 id={flagsHeadingId} className="text-lg font-semibold">
                   {t.flagsTitle}
                 </h2>
                 <p className="text-sm font-medium text-muted">{t.flagsCount(flags.length)}</p>

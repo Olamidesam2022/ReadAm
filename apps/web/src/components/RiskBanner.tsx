@@ -73,9 +73,9 @@ export function RiskBanner({ risk, compare = false, switching, onJump }: RiskBan
     >
       <AnnounceOnce text={`${risk.title}. ${risk.reason} ${risk.next}`} />
       <div className="flex items-start gap-3">
-        <Icon aria-hidden="true" className={cn('size-7 shrink-0', title)} />
+        <Icon aria-hidden="true" className={cn('size-6 shrink-0', title)} />
         <div className="min-w-0 flex-1 break-words">
-          <h2 id={titleId} className={cn('text-lg font-semibold', title)}>
+          <h2 id={titleId} className={cn('text-base font-semibold', title)}>
             <span className="sr-only">{t.risk.label}: </span>
             {switching ? <SkeletonLine className="my-1 h-5 w-48 max-w-full" /> : <SpeakableText id="risk-title" text={risk.title} />}
           </h2>
