@@ -55,11 +55,12 @@ const pwa = VitePWA({
     scope: '/',
     display: 'standalone',
     orientation: 'portrait',
-    theme_color: '#1F5C3F',
+    theme_color: '#1f4d3a',
     background_color: '#FAF8F4',
     icons: [
       { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
       { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   },
@@ -67,7 +68,8 @@ const pwa = VitePWA({
     // Everything the app needs to open without internet.
     globPatterns: ['*.{html,svg}', 'icons/*.png', 'assets/*.{js,css}', 'assets/*-latin-*.woff2'],
     // Optional parts are kept the first time they are used instead (see src/sw.ts).
-    globIgnores: ['assets/{buildPdf,combinePages,jspdf.es.min,SpeechPlayer,engine,emptyModule}-*.js'],
+    // icon-maskable.svg is only the source for the PNG icons (scripts/generate-icons.mjs), never shown.
+    globIgnores: ['assets/{buildPdf,combinePages,jspdf.es.min,SpeechPlayer,engine,emptyModule}-*.js', 'icon-maskable.svg'],
   },
 });
 
